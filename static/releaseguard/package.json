@@ -1,0 +1,45 @@
+{
+  "name": "releaseguard-frontend",
+  "version": "0.2.0",
+  "private": true,
+  "homepage": ".",
+  "dependencies": {
+    "@atlaskit/css-reset": "^6.6.2",
+    "@forge/bridge": "^7.5.1",
+    "react": "^16",
+    "react-dom": "^16"
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
+    "@types/node": "^24.19.5",
+    "@types/react": "^16.14.72",
+    "@types/react-dom": "^16.9.25",
+    "react-scripts": "^5.0.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "sync-contracts": "node scripts/sync-contracts.js",
+    "prestart": "npm run sync-contracts",
+    "start": "react-scripts start",
+    "prebuild": "npm run sync-contracts",
+    "build": "react-scripts build",
+    "pretypecheck": "npm run sync-contracts",
+    "typecheck": "tsc --noEmit",
+    "eject": "react-scripts eject"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "overrides": {
+    "typescript": "$typescript"
+  }
+}

@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeRelease, classifyPriority, classifyScore } from '../../src/domain/riskEngine';
+import { RISK_RULES } from '../../src/domain/riskRules';
+import { NOW, done, issueSummary, releaseIssue, snapshot } from '../fixtures/builders';
+
+describe('risk engine: scoring bands', () => {
+  it('scores an empty release as 0 / low, but not "ready" because nothing was evaluated', () => {
+    const result = analyzeRelease(snapshot([]), NOW);
+    expect(result.riskScore).toBe(0);
+    expect(result.riskClassification).toBe('low');
+    expect(result.readinessStatus).toBe('at_risk');
+    expect(result.findings).toEqual([]);
+  });
+
+  it('scores a release whose issues are all medium priority and on time as zero risk and ready', () => {
+    const result = analyzeRelease(snapshot([releaseIssue(), releaseIssue({ priority: 'Low' })]), NOW);
+    expect(result.riskScore).toBe(0);
+    expect(result.riskClassification).toBe('low');
+    expect(result.readinessStatus).toBe('ready');
+    expect(result.counts).toMatchObject({ evaluatedIssues: 2, unresolvedIssues: 2 });
+  });
+
+  it('classifies one overdue task (15) as low risk', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ dueDate: '2026-12-10' })]), NOW);
+    expect(result.riskScore).toBe(15);
+    expect(result.riskClassification).toBe('low');
+    expect(result.findings.map((f) => f.category)).toEqual(['overdue_task']);
+  });
+
+  it('classifies one critical issue (25) as moderate and at risk', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ priority: 'Highest' })]), NOW);
+    expect(result.riskScore).toBe(25);
+    expect(result.riskClassification).toBe('moderate');
+    expect(result.readinessStatus).toBe('at_risk');
+  });
+
+  it('classifies a critical issue plus a blocked dependency (45 + overdue 15 = 60) as high and not ready', () => {
+    const blocker = issueSummary({ key: 'RG-90', statusCategory: 'new', status: 'To Do' });
+    const result = analyzeRelease(
+      snapshot([
+        releaseIssue({ key: 'RG-1', priority: 'Highest' }),
+        releaseIssue({ key: 'RG-2', blockedBy: [{ linkType: 'Blocks', blocker }] }),
+        releaseIssue({ key: 'RG-3', dueDate: '2026-12-01' }),
+      ]),
+      NOW
+    );
+    expect(result.riskScore).toBe(25 + 20 + 15);
+    expect(result.riskClassification).toBe('high');
+    expect(result.readinessStatus).toBe('not_ready');
+  });
+
+  it('classifies 75+ as critical and caps the score at 100 while keeping the uncapped total', () => {
+    const issues = [1, 2, 3, 4, 5].map((n) => releaseIssue({ key: `RG-${n}`, priority: 'Highest' }));
+    const result = analyzeRelease(snapshot(issues), NOW);
+    expect(result.uncappedScore).toBe(5 * 25);
+    expect(result.riskScore).toBe(100);
+    expect(result.riskClassification).toBe('critical');
+  });
+
+  it('maps band boundaries exactly', () => {
+    expect([0, 24, 25, 49, 50, 74, 75, 100].map(classifyScore)).toEqual([
+      'low', 'low', 'moderate', 'moderate', 'high', 'high', 'critical', 'critical',
+    ]);
+  });
+});
+
+describe('risk engine: findings and evidence', () => {
+  it('counts different problems on the same issue separately (critical AND overdue)', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ key: 'RG-7', priority: 'Highest', dueDate: '2026-12-01' })]), NOW);
+    expect(result.findings.map((f) => f.id).sort()).toEqual(['critical_unresolved_issue:RG-7', 'overdue_task:RG-7']);
+    expect(result.riskScore).toBe(40);
+  });
+
+  it('links every finding to the Jira issue it is about', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ key: 'RG-8', priority: 'High' })]), NOW);
+    const [finding] = result.findings;
+    expect(finding?.source).toEqual({ provider: 'jira', externalId: 'RG-8', title: 'RG-8: Issue RG-8', path: '/browse/RG-8' });
+    expect(finding?.riskPoints).toBe(RISK_RULES.high_priority_unresolved_issue.points);
+    expect(finding?.recommendation).toContain('RG-8');
+  });
+
+  it('recommends assigning an owner when a critical issue is unassigned', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ key: 'RG-9', priority: 'Blocker', assignee: null })]), NOW);
+    expect(result.findings[0]?.recommendation).toMatch(/Assign an owner to RG-9/);
+    expect(result.findings[0]?.owner).toBeNull();
+  });
+
+  it('orders findings by points, highest first', () => {
+    const result = analyzeRelease(
+      snapshot([releaseIssue({ key: 'RG-1', dueDate: '2026-12-01' }), releaseIssue({ key: 'RG-2', priority: 'Highest' })]),
+      NOW
+    );
+    expect(result.findings.map((f) => f.riskPoints)).toEqual([25, 15]);
+  });
+});
+
+describe('risk engine: no double counting', () => {
+  it('gives an issue only one priority finding', () => {
+    // "Highest" is critical; it must not also score as high priority.
+    const result = analyzeRelease(snapshot([releaseIssue({ key: 'RG-1', priority: 'Highest' })]), NOW);
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]?.category).toBe('critical_unresolved_issue');
+  });
+
+  it('gives an issue with several open blockers one blocked-dependency finding listing all of them', () => {
+    const blockers = ['RG-50', 'RG-51', 'RG-52'].map((key) => ({ linkType: 'Blocks', blocker: issueSummary({ key, statusCategory: 'new' as const }) }));
+    const result = analyzeRelease(snapshot([releaseIssue({ key: 'RG-1', blockedBy: blockers })]), NOW);
+    expect(result.findings).toHaveLength(1);
+    expect(result.riskScore).toBe(20);
+    expect(result.findings[0]?.relatedEvidence.map((e) => e.externalId)).toEqual(['RG-50', 'RG-51', 'RG-52']);
+  });
+
+  it('counts an issue returned twice by Jira only once', () => {
+    const issue = releaseIssue({ key: 'RG-1', priority: 'Highest' });
+    const result = analyzeRelease(snapshot([issue, { ...issue }]), NOW);
+    expect(result.riskScore).toBe(25);
+    expect(result.counts.evaluatedIssues).toBe(1);
+  });
+});
+
+describe('risk engine: resolved work and missing evidence', () => {
+  it('ignores resolved issues entirely, even if critical and past due', () => {
+    const result = analyzeRelease(snapshot([done({ priority: 'Highest', dueDate: '2026-01-01' })]), NOW);
+    expect(result.riskScore).toBe(0);
+    expect(result.counts.unresolvedIssues).toBe(0);
+  });
+
+  it('does not treat an issue with an unknown status category as unresolved', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ priority: 'Highest', statusCategory: 'unknown' })]), NOW);
+    expect(result.findings).toEqual([]);
+  });
+
+  it('does not mark an issue overdue without a due date, or when it is due today', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ dueDate: null }), releaseIssue({ dueDate: '2026-12-16' })]), NOW);
+    expect(result.findings).toEqual([]);
+  });
+
+  it('does not raise a blocked-dependency finding when the blocker is done', () => {
+    const blocker = issueSummary({ key: 'RG-60', statusCategory: 'done', status: 'Done' });
+    const result = analyzeRelease(snapshot([releaseIssue({ blockedBy: [{ linkType: 'Blocks', blocker }] })]), NOW);
+    expect(result.findings).toEqual([]);
+    expect(result.dependencies.edges).toHaveLength(1);
+    expect(result.dependencies.unresolvedCount).toBe(0);
+  });
+
+  it('does not raise a blocked-dependency finding when the blocker status is unknown', () => {
+    const blocker = issueSummary({ key: 'RG-61', statusCategory: 'unknown' });
+    const result = analyzeRelease(snapshot([releaseIssue({ blockedBy: [{ linkType: 'Blocks', blocker }] })]), NOW);
+    expect(result.findings).toEqual([]);
+  });
+
+  it('reports approval, requirement and documentation checks as not evaluated instead of guessing', () => {
+    const result = analyzeRelease(snapshot([releaseIssue()]), NOW);
+    const notEvaluated = result.checks.filter((c) => c.status === 'not_evaluated').map((c) => c.category);
+    expect(notEvaluated).toEqual(['missing_required_approval', 'missing_release_requirement', 'documentation_inconsistency']);
+    expect(result.findings.some((f) => notEvaluated.includes(f.category))).toBe(false);
+  });
+
+  it('marks a truncated analysis as at risk even with a low score', () => {
+    const result = analyzeRelease(snapshot([releaseIssue()], true), NOW);
+    expect(result.riskScore).toBe(0);
+    expect(result.readinessStatus).toBe('at_risk');
+  });
+});
+
+describe('classifyPriority', () => {
+  it('matches Jira priority names case-insensitively and ignores others', () => {
+    expect(classifyPriority('HIGHEST')).toBe('critical');
+    expect(classifyPriority(' Critical ')).toBe('critical');
+    expect(classifyPriority('high')).toBe('high');
+    expect(classifyPriority('Medium')).toBeNull();
+    expect(classifyPriority(null)).toBeNull();
+  });
+});

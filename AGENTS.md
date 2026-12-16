@@ -16,15 +16,18 @@ You should use verbose commentary in the code. Your comments should be such that
 # Project Layout
 
 - `manifest.yml`: Forge manifest (modules, resources, scopes).
-- `src/`: backend Forge functions and resolvers (TypeScript, compiled by the Forge CLI using the root `tsconfig.json`).
-- `static/hello-world/`: the Custom UI frontend (React 16 + TypeScript, built with react-scripts). Its build output, `static/hello-world/build`, is what Forge serves.
+- `src/`: backend (TypeScript, compiled by the Forge CLI using the root `tsconfig.json`), layered as `domain/` (pure risk engine and rules), `application/` (use-case services and the composition root), `infrastructure/` (Jira client, storage, logging), `resolvers/` and `validation/`.
+- `src/shared/contracts.ts`: the single source of truth for frontend/backend DTOs. It is copied into `static/releaseguard/src/types/contracts.ts` (git-ignored) before every frontend start, build and typecheck. Never edit the copy.
+- `static/releaseguard/`: the Custom UI frontend (React 16 + TypeScript, built with react-scripts). Its build output, `static/releaseguard/build`, is what Forge serves.
+- `tests/`: Vitest unit and integration tests for the backend. `docs/`: project documentation, including `docs/IMPLEMENTATION_STATUS.md`, which must be updated after each phase.
 
 The backend and frontend are separate npm projects with separate `package.json` files. Install dependencies in the folder that uses them.
+Before deploying, run `npm run check` in the root (typecheck, lint, tests) and `npm run typecheck && npm run build` in `static/releaseguard`.
 
 # Imports & Libraries
 
 You may import packages from reputable npm libraries when needed.
-This app uses Forge Custom UI. The frontend is a standard React app, so standard HTML elements, CSS and React components are allowed in `static/hello-world`.
+This app uses Forge Custom UI. The frontend is a standard React app, so standard HTML elements, CSS and React components are allowed in `static/releaseguard`.
 Do NOT mix UI Kit (`@forge/react`) into the Custom UI frontend.
 The @forge/ui package is deprecated and MUST NOT be used. Importing from this package will break the app.
 Custom UI runs under a strict Content Security Policy: no inline scripts, and any external resource (fonts, images, APIs) must be declared in the manifest `permissions` section.
@@ -64,9 +67,9 @@ After creating the app ALWAYS review the contents of the app directory before ed
 
 # UI Development
 
-The frontend of this app is built with Forge Custom UI: a React 16 + TypeScript app in `static/hello-world`, rendered inside an iframe in Jira.
+The frontend of this app is built with Forge Custom UI: a React 16 + TypeScript app in `static/releaseguard`, rendered inside an iframe in Jira.
 Talk to the backend only through `invoke` from `@forge/bridge`, using the shared DTO types.
-Before deploying, ALWAYS build the frontend with `npm run build` in `static/hello-world`, because Forge deploys the contents of `static/hello-world/build`. Run `npm run typecheck` there first to catch type errors.
+Before deploying, ALWAYS build the frontend with `npm run build` in `static/releaseguard`, because Forge deploys the contents of `static/releaseguard/build`. Run `npm run typecheck` there first to catch type errors.
 If your resolver no longer contains any definitions, you may delete it and remove it from the manifest.
 
 # Storing Data

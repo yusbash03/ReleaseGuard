@@ -1,4 +1,5 @@
 {
+  "//": "Backend TypeScript config. Also used by the Forge CLI (ts-loader) to compile src/ during forge deploy/tunnel, so it must NOT set noEmit; use `npm run typecheck` for type-only checks.",
   "compilerOptions": {
     "target": "es2022",
     "lib": ["es2022"],
@@ -6,6 +7,7 @@
     "moduleResolution": "bundler",
     "types": ["node"],
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
@@ -13,5 +15,5 @@
     "isolatedModules": true,
     "resolveJsonModule": true
   },
-  "include": ["src"]
+  "include": ["src", "tests", "vitest.config.mts"]
 }

@@ -1,23 +1,60 @@
 import Resolver from '@forge/resolver';
-import { getHealth } from './resolvers/health';
-import type { HealthResponse } from './types/health';
+import { createReleaseService } from './application/container';
+import { getProjectIdFromContext } from './resolvers/context';
+import { handle } from './resolvers/handle';
+import { getHealth } from './resolvers/health.resolver';
+import { parsePayload, releaseIdPayloadSchema } from './validation/schemas';
 
 /**
  * Backend entry point.
  *
- * `manifest.yml` points the `resolver` function at `index.handler`, which the
- * Forge CLI resolves to the `handler` export of this file. The Forge CLI
- * compiles TypeScript itself during `forge deploy` / `forge tunnel`, so there
- * is no separate build step for the backend.
+ * `manifest.yml` points the `resolver` function at `index.handler`, which is
+ * the `handler` export below. The Forge CLI compiles this TypeScript during
+ * `forge deploy` / `forge tunnel`.
  *
- * Each `resolver.define(name, fn)` call registers a function that the
- * frontend can call with `invoke(name)` from @forge/bridge. Keep the actual
- * logic in `src/resolvers/` and only wire things together here.
+ * Each `resolver.define(name, fn)` registers a function the frontend calls
+ * with `invoke(name, payload)`. Every resolver:
+ *   1. reads the project from the trusted Forge context (never the payload),
+ *   2. validates the payload with zod,
+ *   3. delegates to the ReleaseService,
+ *   4. returns a `ResolverResult` envelope via `handle()`.
  */
 const resolver = new Resolver();
 
-// The generic (`<HealthResponse>`) checks that the function returns the DTO
-// shape the frontend expects.
-resolver.define<HealthResponse>('getHealth', getHealth);
+resolver.define('getHealth', ({ context }) => handle('getHealth', () => getHealth(context)));
+
+/** The Jira project this page is open in. */
+resolver.define('getProject', ({ context }) =>
+  handle('getProject', () => createReleaseService().getProject(getProjectIdFromContext(context)))
+);
+
+/** All versions (releases) of the current project. */
+resolver.define('listReleases', ({ context }) =>
+  handle('listReleases', () => createReleaseService().listReleases(getProjectIdFromContext(context)))
+);
+
+/** One release's metadata and issues. Payload: { releaseId }. */
+resolver.define('getReleaseDetails', ({ context, payload }) =>
+  handle('getReleaseDetails', () => {
+    const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
+    return createReleaseService().getReleaseDetails(getProjectIdFromContext(context), releaseId);
+  })
+);
+
+/** Runs the deterministic risk analysis and records it in history. Payload: { releaseId }. */
+resolver.define('analyzeRelease', ({ context, payload }) =>
+  handle('analyzeRelease', () => {
+    const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
+    return createReleaseService().analyzeRelease(getProjectIdFromContext(context), releaseId);
+  })
+);
+
+/** Past analysis results for a release (scores and counts only). Payload: { releaseId }. */
+resolver.define('getAnalysisHistory', ({ context, payload }) =>
+  handle('getAnalysisHistory', () => {
+    const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
+    return createReleaseService().getAnalysisHistory(getProjectIdFromContext(context), releaseId);
+  })
+);
 
 export const handler = resolver.getDefinitions();

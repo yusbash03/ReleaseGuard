@@ -1,0 +1,424 @@
+/*
+ * ReleaseGuard AI styles.
+ * Colours, spacing and type follow the Atlassian Design System (ADS) light
+ * theme so the page feels native inside Jira. Values mirror ADS tokens
+ * (e.g. color.text = #172B4D, color.border = #DCDFE4, space.200 = 16px).
+ */
+
+:root {
+  --rg-text: #172b4d;
+  --rg-text-subtle: #626f86;
+  --rg-border: #dcdfe4;
+  --rg-surface: #ffffff;
+  --rg-surface-sunken: #f7f8f9;
+  --rg-brand: #0c66e4;
+  --rg-brand-hover: #0055cc;
+  --rg-selected-bg: #e9f2ff;
+  --rg-radius: 3px;
+}
+
+body {
+  color: var(--rg-text);
+  background: var(--rg-surface);
+}
+
+.rg-app {
+  padding: 24px 32px 48px;
+  max-width: 1400px;
+}
+
+/* Header and toolbar --------------------------------------------------- */
+.rg-header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 28px;
+  margin: 0;
+}
+.rg-header p {
+  margin: 4px 0 0;
+}
+.rg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 20px 0 16px;
+}
+.rg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rg-text-subtle);
+}
+.rg-field select {
+  min-width: 280px;
+  height: 32px;
+  padding: 0 8px;
+  border: 2px solid var(--rg-border);
+  border-radius: var(--rg-radius);
+  background: var(--rg-surface-sunken);
+  color: var(--rg-text);
+  font-size: 14px;
+}
+.rg-field select:focus {
+  border-color: var(--rg-brand);
+  outline: none;
+}
+
+/* Buttons and links ---------------------------------------------------- */
+.rg-button {
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--rg-radius);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rg-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.rg-button--primary {
+  background: var(--rg-brand);
+  color: #fff;
+}
+.rg-button--primary:hover:not(:disabled) {
+  background: var(--rg-brand-hover);
+}
+.rg-button--subtle {
+  background: transparent;
+  color: var(--rg-text-subtle);
+}
+.rg-button--subtle:hover {
+  background: #091e420f;
+}
+.rg-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--rg-brand);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.rg-link:hover {
+  text-decoration: underline;
+}
+
+/* Tabs ------------------------------------------------------------------ */
+.rg-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--rg-border);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+.rg-tab {
+  padding: 8px 8px 10px;
+  margin-bottom: -2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--rg-text-subtle);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rg-tab:hover {
+  color: var(--rg-text);
+}
+.rg-tab.is-active {
+  color: var(--rg-brand);
+  border-bottom-color: var(--rg-brand);
+}
+
+/* Layout helpers ------------------------------------------------------- */
+.rg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.rg-stack--tight {
+  gap: 8px;
+}
+.rg-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rg-subtle {
+  color: var(--rg-text-subtle);
+}
+.rg-nowrap {
+  white-space: nowrap;
+}
+
+/* Panels and metrics --------------------------------------------------- */
+.rg-panel {
+  border: 1px solid var(--rg-border);
+  border-radius: 4px;
+  padding: 16px;
+}
+.rg-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.rg-panel__header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.rg-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.rg-metric {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: var(--rg-surface-sunken);
+  border-radius: 4px;
+}
+.rg-metric__label {
+  font-size: 12px;
+  color: var(--rg-text-subtle);
+}
+.rg-metric__value {
+  font-size: 20px;
+  font-weight: 600;
+}
+.rg-metric__hint {
+  font-size: 12px;
+  color: var(--rg-text-subtle);
+}
+
+/* Score ------------------------------------------------------------------ */
+.rg-score-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.rg-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 12px 20px;
+  border-radius: 4px;
+  border-left: 4px solid;
+}
+.rg-score__value {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+}
+.rg-score__max {
+  color: var(--rg-text-subtle);
+}
+.rg-score--low { background: #dcfff1; border-color: #22a06b; }
+.rg-score--moderate { background: #fff7d6; border-color: #e2b203; }
+.rg-score--high { background: #fff3eb; border-color: #e56910; }
+.rg-score--critical { background: #ffeceb; border-color: #c9372c; }
+.rg-score-meta p {
+  margin: 6px 0 0;
+}
+
+/* Lozenges (ADS Lozenge) ---------------------------------------------- */
+.rg-lozenge {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rg-lozenge--default { background: #091e420f; color: #44546f; }
+.rg-lozenge--success { background: #baf3db; color: #216e4e; }
+.rg-lozenge--moved { background: #f8e6a0; color: #7f5f01; }
+.rg-lozenge--removed { background: #ffd5d2; color: #ae2e24; }
+.rg-lozenge--inprogress { background: #cce0ff; color: #0055cc; }
+.rg-lozenge--new { background: #dfd8fd; color: #5e4db2; }
+.rg-tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--rg-border);
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--rg-text-subtle);
+}
+
+/* Findings ------------------------------------------------------------- */
+.rg-finding {
+  border: 1px solid var(--rg-border);
+  border-left: 4px solid var(--rg-border);
+  border-radius: 4px;
+}
+.rg-finding--critical { border-left-color: #c9372c; }
+.rg-finding--high { border-left-color: #e56910; }
+.rg-finding--medium { border-left-color: #e2b203; }
+.rg-finding__header {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  color: var(--rg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rg-finding__title {
+  flex: 1;
+  font-weight: 500;
+}
+.rg-finding__points {
+  font-weight: 600;
+  color: var(--rg-text-subtle);
+}
+.rg-finding__body {
+  padding: 0 12px 12px 12px;
+}
+.rg-finding__body p {
+  margin: 0 0 8px;
+}
+.rg-dl {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.rg-dl dt {
+  color: var(--rg-text-subtle);
+  font-weight: 600;
+  font-size: 12px;
+}
+.rg-dl dd {
+  margin: 0;
+}
+.rg-inline-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* Tables (ADS DynamicTable look) -------------------------------------- */
+.rg-table-wrap {
+  overflow-x: auto;
+}
+.rg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.rg-table th {
+  padding: 4px 8px;
+  border-bottom: 2px solid var(--rg-border);
+  color: var(--rg-text-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.rg-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--rg-border);
+  vertical-align: top;
+}
+.rg-table--selectable tbody tr {
+  cursor: pointer;
+}
+.rg-table--selectable tbody tr:hover {
+  background: var(--rg-surface-sunken);
+}
+.rg-table tr.is-selected {
+  background: var(--rg-selected-bg);
+}
+
+/* States, banners, lists ---------------------------------------------- */
+.rg-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  color: var(--rg-text-subtle);
+}
+.rg-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--rg-border);
+  border-top-color: var(--rg-brand);
+  border-radius: 50%;
+  animation: rg-spin 0.8s linear infinite;
+}
+@keyframes rg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rg-empty {
+  max-width: 560px;
+  padding: 40px 0;
+}
+.rg-empty h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.rg-empty p {
+  margin: 0 0 16px;
+  color: var(--rg-text-subtle);
+}
+.rg-banner {
+  padding: 12px 16px;
+  border-radius: 3px;
+}
+.rg-banner > div {
+  margin-top: 4px;
+}
+.rg-banner--info { background: #e9f2ff; }
+.rg-banner--warning { background: #fff7d6; }
+.rg-banner--error { background: #ffeceb; }
+.rg-banner--success { background: #dcfff1; }
+.rg-banner__action {
+  margin-top: 8px;
+}
+.rg-check-list,
+.rg-reco-list {
+  margin: 0;
+  padding-left: 20px;
+}
+.rg-check-list li,
+.rg-reco-list li {
+  margin-bottom: 10px;
+}
+.rg-reco-list p {
+  margin: 4px 0 0;
+}
+.rg-chain {
+  margin: 0;
+}
+.rg-chain__arrow {
+  color: var(--rg-text-subtle);
+}
+
+@media (max-width: 720px) {
+  .rg-app {
+    padding: 16px;
+  }
+  .rg-score-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rg-dl {
+    grid-template-columns: 1fr;
+  }
+}

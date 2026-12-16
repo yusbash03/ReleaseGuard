@@ -1,47 +1,34 @@
-# Forge Hello World
+# ReleaseGuard AI
 
-This project contains a Forge app written in Javascript that displays `Hello World!` in a Jira issue panel. 
+**Know before you release.** ReleaseGuard AI is an Atlassian Forge app for Jira that analyses a release before you ship it. It scores release risk with transparent, deterministic rules, explains every finding, and links each one to the Jira evidence behind it.
 
-See [developer.atlassian.com/platform/forge/](https://developer.atlassian.com/platform/forge) for documentation and tutorials explaining Forge.
+## What it does today
 
-## Requirements
+- Opens as a page inside any Jira project.
+- Lists the project's releases and the issues in each.
+- **Analyze release** produces a 0–100 risk score, a classification and a readiness status, plus findings for critical and high-priority unresolved issues, overdue work and blocked dependencies.
+- Shows blocking dependencies (from Jira "Blocks" links), recommendations and analysis history.
+- Reports which checks it could not evaluate instead of guessing.
 
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for instructions to get set up.
+See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for exactly what is built and verified.
 
 ## Quick start
 
-- Install top-level dependencies:
-```
-npm install
-```
-
-- Install dependencies inside of the `static/hello-world` directory:
-```
-npm install
+```bash
+npm install && (cd static/releaseguard && npm install)
+npm run check                                    # typecheck, lint, tests
+(cd static/releaseguard && npm run build)
+forge deploy --non-interactive -e development
+forge install --non-interactive --site <site>.atlassian.net --product jira --environment development
 ```
 
-- Modify your app by editing the files in `static/hello-world/src/`.
+Full instructions: [docs/setup.md](docs/setup.md).
 
-- Build your app (inside of the `static/hello-world` directory):
-```
-npm run build
-```
+## Documentation
 
-- Deploy your app by running:
-```
-forge deploy
-```
-
-- Install your app in an Atlassian site by running:
-```
-forge install
-```
-
-### Notes
-- Use the `forge deploy` command when you want to persist code changes.
-- Use the `forge install` command when you want to install the app on a new site.
-- Once the app is installed on a site, the site picks up the new app changes you deploy without needing to rerun the install command.
-
-## Support
-
-See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how to get help and provide feedback.
+- [Architecture](docs/architecture.md)
+- [API integrations](docs/api-integrations.md)
+- [Security and data handling](docs/security.md)
+- [Testing](docs/testing.md)
+- [Marketplace readiness](docs/marketplace-readiness.md)
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
