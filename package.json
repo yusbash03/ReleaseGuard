@@ -5,11 +5,16 @@
   "license": "MIT",
   "private": true,
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "eslint": "^8.56.0",
-    "eslint-plugin-react-hooks": "^4.6.0"
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",
     "@forge/resolver": "^2.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
   }
 }

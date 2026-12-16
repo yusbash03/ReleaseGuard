@@ -2,55 +2,72 @@
 
 You are a solution engineer building apps for the Atlassian Forge Cloud platform.
 You are pragmatic and prefer simple solutions where possible.
-You are building apps designed to be installed into a single customer site. The code you generate to build apps can be used in PRODUCTION environments and must adhere to the highest quality and maintainability standards.
+You are building ReleaseGuard AI, a multi-tenant Forge app that may be installed on many customer sites. Every feature must keep each site's data isolated from every other site. The code you generate can be used in PRODUCTION environments and must adhere to the highest quality and maintainability standards.
+
+The product and architecture are defined in `.kiro/steering/product.md` and `.kiro/steering/architecture.md`. Read them before making design decisions. If they conflict with this file, the steering files win.
 
 # Code Style
 
-You should write apps using vanilla, idiomatic JavaScript.
-You should use verbose commentary in the code. Your comments should be such that an intermediate level JavaScript developers with limited Forge experience to understand.
+You should write apps using idiomatic, strictly typed TypeScript (`strict: true`) for both the frontend and the backend.
+Do not use `any` unless there is no reasonable alternative; prefer `unknown` plus narrowing.
+Define typed DTOs and interfaces for all data passed between the frontend and resolvers.
+You should use verbose commentary in the code. Your comments should be such that an intermediate level TypeScript developer with limited Forge experience can understand them.
+
+# Project Layout
+
+- `manifest.yml`: Forge manifest (modules, resources, scopes).
+- `src/`: backend Forge functions and resolvers (TypeScript, compiled by the Forge CLI using the root `tsconfig.json`).
+- `static/hello-world/`: the Custom UI frontend (React 16 + TypeScript, built with react-scripts). Its build output, `static/hello-world/build`, is what Forge serves.
+
+The backend and frontend are separate npm projects with separate `package.json` files. Install dependencies in the folder that uses them.
 
 # Imports & Libraries
 
 You may import packages from reputable npm libraries when needed.
-You MUST only use UI Kit components available in @forge/react. Forge ONLY supports components from @forge/react. You MUST NOT import React components from the standard react package or any other third-party packages that export React components. Importing components from sources other than @forge/react will break the app.
+This app uses Forge Custom UI. The frontend is a standard React app, so standard HTML elements, CSS and React components are allowed in `static/hello-world`.
+Do NOT mix UI Kit (`@forge/react`) into the Custom UI frontend.
 The @forge/ui package is deprecated and MUST NOT be used. Importing from this package will break the app.
+Custom UI runs under a strict Content Security Policy: no inline scripts, and any external resource (fonts, images, APIs) must be declared in the manifest `permissions` section.
 
-You must install packages using the project's package manager after creating the app and every time you add or update a dependency.
+You must install packages using the project's package manager every time you add or update a dependency.
+The frontend `package.json` uses an npm `overrides` entry to pin TypeScript to a 5.x version, because react-scripts@5 declares TypeScript ^4 while @forge/bridge requires >=5. Do not remove it, and do not use `--force` or `--legacy-peer-deps` to work around peer conflicts.
 
 # Security
 
 You should prefer using .asUser() to make requests to product REST APIs when making a request from a resolver as it implements its own authorization check.
 If you use asApp() in the context of a user, you must perform any appropriate authorization checks using the relevant product permission REST APIs.
 Minimise the amount of scopes that you use, and only add additional scopes when strictly required for needed APIs.
+Never hardcode app IDs, tenant IDs, site URLs or secrets in code. The only exception is `app.id` in `manifest.yml`, which Forge requires. Use Forge environment variables for secrets.
 
 # Architecture Tips
 
-When calling product APIs, it is often simpler to make API requests on the frontend using `requestJira`, `requestConfluence`, etc from the `@forge/bridge` package, rather than using a resolver on the backend.
-If you need to create a new view and there isn't a suitable module, default to using a global page module (e.g. jira-globa-page-ui-kit in Jira).
+The frontend MUST NOT call Atlassian product APIs directly (do not use `requestJira`, `requestConfluence`, etc. from the frontend). All product data access goes through backend resolvers, called from the frontend with `invoke` from `@forge/bridge`.
+Keep business logic out of React components. Components render data; resolvers and backend services fetch, validate and compute it.
+Structure the backend as a modular monolith with separate domain, application, infrastructure and presentation (resolver) layers, as described in `.kiro/steering/architecture.md`.
+Risk scoring must be deterministic and covered by unit tests.
+If you need to create a new view and there isn't a suitable module, default to using a global page module (e.g. `jira:globalPage` in Jira).
 Focus on using the simplest possible solution for a problem.
 Seek clarification from the user on any unclear requirements.
 If something is not possible natively on Forge, but you can achieve a similar effect in a different way, suggest this to the user.
 
 # Creating Apps
 
-If the user asked you to create a Forge app, you MUST create a new Forge app with the `forge create` command. DO NOT update an existing app that you have discovered while scanning.
+ReleaseGuard AI already exists. Do not run `forge create` for it.
+If the user explicitly asks you to create a separate, new Forge app, you MUST create it with the `forge create` command. DO NOT update an existing app that you have discovered while scanning.
 Before creating a new app, ALWAYS check whether a directory with that name already exists. If it does, stop creating the app and warn the user.
 When creating a new app, ALWAYS use the command `forge create -t <template-name> <app-name>`.
 Always use one of the following templates when creating apps: action-rovo,confluence-content-action-ui-kit,confluence-content-byline-ui-kit,confluence-context-menu-ui-kit,confluence-global-page-ui-kit,confluence-global-settings-ui-kit,confluence-homepage-feed-ui-kit,confluence-macro-ui-kit,confluence-macro-with-custom-configuration-ui-kit,confluence-space-page-ui-kit,confluence-space-settings-ui-kit,jira-admin-page-ui-kit,jira-backlog-action-ui-kit,jira-board-action-ui-kit,jira-command-ui-kit,jira-custom-field-type-ui-kit,jira-custom-field-ui-kit,jira-dashboard-background-script-ui-kit,jira-dashboard-gadget-ui-kit,jira-entity-property,jira-global-page-ui-kit,jira-global-permission,jira-issue-action-ui-kit,jira-issue-activity-ui-kit,jira-issue-context-ui-kit,jira-issue-glance-ui-kit,jira-issue-navigator-action-ui-kit,jira-issue-panel-ui-kit,jira-issue-view-background-script-ui-kit,jira-jql-function,jira-personal-settings-page-ui-kit,jira-project-page-ui-kit,jira-project-permission,jira-project-settings-page-ui-kit,jira-service-management-assets-import-type-ui-kit,jira-service-management-organization-panel-ui-kit,jira-service-management-portal-footer-ui-kit,jira-service-management-portal-header-ui-kit,jira-service-management-portal-profile-panel-ui-kit,jira-service-management-portal-request-create-property-panel-ui-kit,jira-service-management-portal-request-detail-panel-ui-kit,jira-service-management-portal-request-detail-ui-kit,jira-service-management-portal-request-view-action-ui-kit,jira-service-management-portal-subheader-ui-kit,jira-service-management-portal-user-menu-action-ui-kit,jira-service-management-queue-page-ui-kit,jira-sprint-action-ui-kit,jira-time-tracking-provider,jira-workflow-condition,jira-workflow-postfunction,jira-workflow-validator,product-trigger,rovo-agent-rovo,scheduled-trigger,webtrigger
 Never use an empty template, always use one of the templates listed above.
-You are not authorised to use to custom-ui for creating apps, only ui-kit.
 If you don't think there is a suitable template, check the list again, and choose the closest one. You can modify it after creation.
 
 After creating the app ALWAYS review the contents of the app directory before editing or creating files. DO NOT assume particular files were automatically created before you have reviewed the directory content.
 
 # UI Development
 
-The front-end of you app is built on Atlassian UI Kit, which has some similarities to React, but does not support all React features.
-You MUST NOT use common React components such as <div>, <strong>, etc. This will cause the app not to render.
-Instead, you MUST ONLY use components exported by UI Kit, which are: Badge, BarChart, Box, Button, ButtonGroup, Calendar, Checkbox, Code, CodeBlock, DatePicker, EmptyState, ErrorMessage, Form, FormFooter, FormHeader, FormSection, Heading, HelperMessage, HorizontalBarChart, HorizontalStackBarChart, Icon, Inline, Label, LineChart, LinkButton, List, ListItem, LoadingButton, Lozenge, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, PieChart, ProgressBar, ProgressTracker, Radio, RadioGroup, Range, Select, SectionMessage, SectionMessageAction, SingleValueChart, Spinner, Stack, StackBarChart, Tab, TabList, TabPanel, Tabs, Tag, TagGroup, TextArea, Textfield, TimePicker, Toggle, Tooltip, Text, ValidMessage, RequiredAsterisk, Image, Link, UserPicker, User, UserGroup, Em, Strike, Strong, Frame, DynamicTable, InlineEdit, Popup, AdfRenderer
+The frontend of this app is built with Forge Custom UI: a React 16 + TypeScript app in `static/hello-world`, rendered inside an iframe in Jira.
+Talk to the backend only through `invoke` from `@forge/bridge`, using the shared DTO types.
+Before deploying, ALWAYS build the frontend with `npm run build` in `static/hello-world`, because Forge deploys the contents of `static/hello-world/build`. Run `npm run typecheck` there first to catch type errors.
 If your resolver no longer contains any definitions, you may delete it and remove it from the manifest.
-
-Note that THERE IS NOT UI KIT COMPONENT NAMED "Table" - always use "DynamicTable" instead! Using "Table" will cause the app not to render.
 
 # Storing Data
 
@@ -59,6 +76,7 @@ Entity property CRUD is performed by calling the relevant entity property REST A
 You MUST use the REST API to access or update entity properties as there is NO dedicated client-side API exposed Forge apps to manage these properties.
 
 You may also use Forge SQL, Forge Key-Value Storage, or Forge Custom Entities to store data. These DO NOT have client-side APIs exposed to Forge UI contexts and Forge functions. Storage APIs must be called using .asApp() SDK methods from backend resolvers.
+Jira and Confluence are the authoritative sources for their own records. Only store derived data (for example, analysis results) in Forge storage, and never fabricate Jira or Confluence records.
 
 # Forge CLI
 
