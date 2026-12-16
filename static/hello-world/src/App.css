@@ -1,0 +1,148 @@
+
+.releaseguard {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px;
+  color: #172b4d;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+.rg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #dfe1e6;
+}
+
+.rg-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rg-logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #174ea6;
+  color: white;
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.rg-brand h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.rg-brand p,
+.rg-card p,
+.rg-status p {
+  color: #626f86;
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+.rg-version,
+.rg-label,
+.rg-eyebrow {
+  color: #626f86;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.rg-welcome {
+  padding: 44px 0 32px;
+}
+
+.rg-eyebrow {
+  color: #175cd3;
+}
+
+.rg-welcome h2 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 12px 0;
+  letter-spacing: -0.04em;
+}
+
+.rg-welcome p {
+  color: #626f86;
+  max-width: 620px;
+  line-height: 1.7;
+}
+
+.rg-status,
+.rg-card {
+  border: 1px solid #dfe1e6;
+  border-radius: 12px;
+  padding: 22px;
+  background: white;
+}
+
+.rg-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rg-status h3 {
+  margin: 10px 0 0;
+  font-size: 20px;
+}
+
+.rg-indicator {
+  padding: 7px 11px;
+  background: #fff1f0;
+  color: #ae2a19;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.rg-indicator.online {
+  background: #dcfff1;
+  color: #216e4e;
+}
+
+.rg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.rg-card h3 {
+  margin: 16px 0 5px;
+  font-size: 20px;
+}
+
+.rg-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid #dfe1e6;
+  color: #626f86;
+  font-size: 12px;
+}
+
+@media (max-width: 650px) {
+  .releaseguard {
+    padding: 20px;
+  }
+
+  .rg-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rg-footer {
+    flex-direction: column;
+  }
+}
