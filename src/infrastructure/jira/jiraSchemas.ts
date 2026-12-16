@@ -11,6 +11,7 @@ import { z } from 'zod';
  *   GET  /rest/api/3/project/{projectIdOrKey}/version   (paginated)
  *   GET  /rest/api/3/version/{id}
  *   POST /rest/api/3/search/jql                          (token-paginated)
+ *   GET  /rest/api/3/serverInfo                          (site base URL; no scope needed)
  */
 
 // Jira returns ids as strings, but be tolerant of numbers.
@@ -20,6 +21,10 @@ export const projectSchema = z.object({
   id,
   key: z.string(),
   name: z.string(),
+});
+
+export const serverInfoSchema = z.object({
+  baseUrl: z.string().url(),
 });
 
 export const versionSchema = z.object({

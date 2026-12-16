@@ -86,3 +86,8 @@ resolver.define('executeAction', ({ context, payload }) =>
 );
 
 export const handler = resolver.getDefinitions();
+
+// ---------------------------------------------------------------------------
+// Rovo agent actions (manifest `action` modules). Read-only; see src/rovo.
+// ---------------------------------------------------------------------------
+export { getReleaseRiskAction, listReleasesAction } from './rovo/actions';

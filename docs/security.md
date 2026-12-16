@@ -25,6 +25,13 @@ Adding a scope requires `forge deploy` (which triggers a major version) followed
 4. **No duplicates.** An atomic Forge KVS claim (`keyPolicy: FAIL_IF_EXISTS`) per project/release/finding/action stops double execution. Succeeded and partially succeeded actions keep their claim; failed ones release it so the user can retry. Claims stuck "in progress" for more than 2 minutes are treated as abandoned.
 5. **Verified results.** Created comments and issues are read back from Jira before success is reported. If an issue was created but a follow-up step (link, Fix version) failed, the result is "partially succeeded" and is never retried automatically, to avoid duplicate issues.
 
+## Rovo agent
+
+- **Inputs are untrusted.** Rovo action inputs are extracted by an LLM. They are validated with zod (types, length caps), the project key must match `^[A-Z][A-Z0-9_]{0,19}$` (or be a numeric id) before it is put in a URL, and release names are only compared with names returned by Jira, never sent to Jira.
+- **No authorization from inputs.** Every Jira call uses `asUser()`, so the agent can only read what the chatting user can read. A project the user cannot see fails with NOT_FOUND or PERMISSION_DENIED.
+- **Read-only.** Both actions are `actionVerb: GET`. They do not write Jira or Forge storage (chat analyses are not added to history).
+- **Safe errors.** Expected errors return their user-facing message; unexpected errors return a generic message and are logged with ids and codes only.
+
 ## Tenant isolation
 
 Forge storage is isolated per app installation (one Atlassian site). Keys include project and release ids, so history is also separated per project and per release within a site.

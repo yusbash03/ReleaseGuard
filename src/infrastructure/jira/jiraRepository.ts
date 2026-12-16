@@ -4,7 +4,7 @@ import type { ReleaseIssue } from '../../domain/model';
 import { AppError } from '../../shared/errors';
 import type { JiraClient } from './jiraClient';
 import { enrichBlockers, toProjectSummary, toReleaseIssue, toReleaseSummary } from './jiraMappers';
-import { ISSUE_FIELDS, projectSchema, searchPageSchema, versionPageSchema, versionSchema } from './jiraSchemas';
+import { ISSUE_FIELDS, projectSchema, searchPageSchema, serverInfoSchema, versionPageSchema, versionSchema } from './jiraSchemas';
 
 /**
  * Read access to the Jira data ReleaseGuard needs.
@@ -17,6 +17,12 @@ import { ISSUE_FIELDS, projectSchema, searchPageSchema, versionPageSchema, versi
 
 /** Jira ids are numeric strings. Validating this also prevents JQL injection. */
 const NUMERIC_ID = /^\d{1,18}$/;
+
+/**
+ * Jira project keys: an uppercase letter, then uppercase letters, digits or
+ * underscores (Jira's default rule; 20 characters covers custom rules too).
+ */
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,19}$/;
 
 function assertNumericId(value: string, what: string): void {
   if (!NUMERIC_ID.test(value)) {
@@ -36,6 +42,26 @@ export class JiraRepository {
     assertNumericId(projectId, 'project id');
     const project = await this.client.get(route`/rest/api/3/project/${projectId}`, projectSchema);
     return toProjectSummary(project);
+  }
+
+  /**
+   * Loads a project by key (e.g. "RD") or numeric id. Used by the Rovo agent,
+   * where the user names the project in chat. The reference is validated
+   * before it is put in the URL; Jira then applies the user's permissions.
+   */
+  async getProjectByKeyOrId(projectRef: string): Promise<ProjectSummary> {
+    const ref = projectRef.trim().toUpperCase();
+    if (!PROJECT_KEY.test(ref) && !NUMERIC_ID.test(ref)) {
+      throw new AppError('INVALID_INPUT', 'That is not a valid Jira project key.');
+    }
+    const project = await this.client.get(route`/rest/api/3/project/${ref}`, projectSchema);
+    return toProjectSummary(project);
+  }
+
+  /** The site's base URL, e.g. "https://example.atlassian.net", for absolute links. */
+  async getSiteBaseUrl(): Promise<string> {
+    const info = await this.client.get(route`/rest/api/3/serverInfo`, serverInfoSchema);
+    return info.baseUrl.replace(/\/+$/, '');
   }
 
   /**

@@ -7,6 +7,7 @@ import { ActionRepository } from '../infrastructure/storage/actionRepository';
 import { KvsAnalysisHistoryRepository } from '../infrastructure/storage/analysisHistoryRepository';
 import { forgeKeyValueStore } from '../infrastructure/storage/keyValueStore';
 import { ActionService } from './actionService';
+import { ReleaseAssistantService } from './releaseAssistantService';
 import { ReleaseService } from './releaseService';
 
 /**
@@ -29,6 +30,12 @@ export function createReleaseService(jiraClient: JiraClient = createJiraClient()
     history: new KvsAnalysisHistoryRepository(forgeKeyValueStore),
     now: () => new Date(),
   });
+}
+
+/** For the Rovo agent's actions: the same services, also acting as the user. */
+export function createReleaseAssistantService(): ReleaseAssistantService {
+  const jiraClient = createJiraClient();
+  return new ReleaseAssistantService({ releases: createReleaseService(jiraClient), jira: new JiraRepository(jiraClient) });
 }
 
 export function createActionService(): ActionService {

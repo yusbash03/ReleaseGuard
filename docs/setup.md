@@ -46,6 +46,16 @@ forge install --non-interactive --upgrade --site <your-site>.atlassian.net --pro
 
 The project needs at least one version, with issues whose **Fix version** is set to it.
 
+## Using the Rovo agent
+
+Requires Rovo to be activated on the site (Atlassian Administration). After deploy and install:
+
+1. In Jira, open **Rovo** (Ask Rovo / Chat in the top bar).
+2. Open the agent selector and choose **ReleaseGuard AI**.
+3. Ask, for example, "Is release v1.0 in project RD ready to ship?"
+
+The agent is read-only. It answers from the same analysis as the project page, but chat analyses are not saved to history.
+
 ## Logs
 
 ```bash

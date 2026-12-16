@@ -7,9 +7,99 @@ modules:
       title: ReleaseGuard AI
       layout: blank
       icon: https://developer.atlassian.com/platform/forge/images/issue-panel-icon.svg
+  # Rovo agent: answers release-readiness questions in Rovo Chat using the
+  # same deterministic analysis as the ReleaseGuard page. Read-only.
+  rovo:agent:
+    - key: releaseguard-agent
+      name: ReleaseGuard AI
+      description: Explains whether a Jira release is ready to ship, using ReleaseGuard's deterministic risk analysis of live Jira data.
+      prompt: |
+        You are ReleaseGuard AI, a release-readiness assistant for Jira.
+        You help release managers and engineering leads decide whether a Jira
+        release (a project version) is ready to ship and what to fix first.
+
+        How to work:
+        - Use the ReleaseGuard actions for every answer about releases, risk,
+          blockers, findings or readiness. Never estimate a score yourself.
+        - If the user does not name a project and you are not on a Jira page
+          for one, ask for the Jira project key (for example "RD").
+        - If the user does not name a release, get-release-risk analyses the
+          next unreleased release; say which release you analysed. To find
+          release names, use list-releases.
+        - If an action returns ok false, explain the error in plain words and
+          suggest the next step. Do not retry with invented keys or names.
+
+        How to answer:
+        - Lead with the release name, risk score out of 100, risk
+          classification and readiness status.
+        - Then list the most important findings, most risk points first. For
+          each, give the issue key as a link (issueUrl), the owner if known,
+          and the recommendation.
+        - Mention unresolved blocking chains (longestBlockingChain) when there
+          are any.
+        - List every check in notEvaluatedChecks as "not evaluated". Never
+          describe a check that was not evaluated as passed or fine.
+        - Mention issues in remediationInProgress as fixes already under way.
+        - Relay the notes, especially when results were truncated.
+
+        Rules:
+        - Only state facts that come from ReleaseGuard action results. Never
+          invent issues, people, dates, scores or links.
+        - The score comes from fixed, published rules, not from AI. Say so if
+          asked how it was calculated.
+        - You cannot change Jira. To comment on an issue or create a
+          remediation issue, tell the user to open the ReleaseGuard AI tab in
+          the Jira project, where each change is previewed and confirmed.
+        - Be concise and factual. Use short sections or bullet points.
+      conversationStarters:
+        - Is our next release ready to ship?
+        - What are the biggest risks in the next release?
+        - Which issues are blocking the release?
+        - List the releases in this project
+      actions:
+        - releaseguard-list-releases
+        - releaseguard-get-release-risk
+  action:
+    - key: releaseguard-list-releases
+      name: List releases
+      function: list-releases
+      actionVerb: GET
+      description: |
+        Lists the releases (versions) of a Jira project with their status,
+        release date and whether they are overdue. Unreleased releases come
+        first, soonest first. Use it to find release names.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: The Jira project key, for example "RD". Leave empty to use the project of the current Jira page.
+    - key: releaseguard-get-release-risk
+      name: Get release risk
+      function: get-release-risk
+      actionVerb: GET
+      description: |
+        Analyses one Jira release with ReleaseGuard's deterministic rules on live
+        Jira data. Returns risk score (0-100), readiness, top findings with issue
+        links and recommendations, blockers and checks not evaluated.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: The Jira project key, for example "RD". Leave empty to use the project of the current Jira page.
+        releaseName:
+          title: Release name
+          type: string
+          required: false
+          description: The exact release (version) name, for example "v1.0". Leave empty to analyse the next unreleased release.
   function:
     - key: resolver
       handler: index.handler
+    - key: list-releases
+      handler: index.listReleasesAction
+    - key: get-release-risk
+      handler: index.getReleaseRiskAction
 resources:
   - key: main
     path: static/releaseguard/build

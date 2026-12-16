@@ -9,6 +9,8 @@
 - **Analyze release** produces a 0–100 risk score, a classification and a readiness status, plus findings for critical and high-priority unresolved issues, overdue work and blocked dependencies.
 - Shows blocking dependencies (from Jira "Blocks" links), recommendations and analysis history.
 - Reports which checks it could not evaluate instead of guessing.
+- Adds remediation actions (comment on an issue, create a linked remediation issue), each previewed and confirmed by the user.
+- Answers release-readiness questions in Rovo Chat through the read-only **ReleaseGuard AI** agent, using the same deterministic analysis.
 
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for exactly what is built and verified.
 

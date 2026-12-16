@@ -59,6 +59,29 @@ If issue creation fails with HTTP 400 while a Fix version is included (some proj
 
 Planned for phase 4. Will need `read:confluence-content.summary` and/or `search:confluence`. Must be verified against current docs before implementation.
 
-## Rovo agent, MCP, Teamwork Graph (not implemented)
+## Rovo agent (implemented; real-site verification pending)
 
-Planned for phases 6–7. `@forge/api` 8.6 exposes `requestTeamworkGraph`, but required modules, scopes and availability must be verified against current Atlassian documentation before any manifest change. None of these are declared in the manifest yet.
+Verified against the Forge manifest schema shipped with Forge CLI 14.2.0 (`@forge/manifest`, which `forge lint` validates against) and the current docs for the [`rovo:agent`](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/) and [`action`](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/) modules.
+
+| Manifest item | Purpose |
+|---|---|
+| `rovo:agent` `releaseguard-agent` | "ReleaseGuard AI" agent in Rovo Chat. Prompt requires answers to come only from action results, and requires not-evaluated checks to be reported as such. |
+| `action` `releaseguard-list-releases` (`actionVerb: GET`) | Function `list-releases` → `index.listReleasesAction`. Input `projectKey` (optional). |
+| `action` `releaseguard-get-release-risk` (`actionVerb: GET`) | Function `get-release-risk` → `index.getReleaseRiskAction`. Inputs `projectKey`, `releaseName` (both optional). |
+
+How it works:
+- Rovo calls the function with `payload` = the inputs the LLM extracted, plus, on some pages, `payload.context.jira` (e.g. `projectKey`). The project is the key given in chat, otherwise the page's project. With no release name, the next unreleased release is analysed.
+- `ReleaseAssistantService` resolves key/name to ids and reuses `ReleaseService.computeAnalysis`, so the agent sees exactly the page's deterministic result. It does **not** write history.
+- Results are JSON (`{ ok: true, result }` or `{ ok: false, error }`). Rovo turns them into the reply.
+- Extra endpoint: `GET /rest/api/3/serverInfo` (no scope required) for the site base URL, used for absolute issue links. If it fails, links fall back to relative paths.
+- No new scopes were needed (`read:jira-work` covers `GET /rest/api/3/project/{projectIdOrKey}`).
+
+Limitations (from Atlassian docs):
+- Rovo must be activated on the site, or the agent does not appear.
+- Agents run from Automation rules do not invoke `CREATE`/`UPDATE`/`DELETE`/`TRIGGER` actions; ReleaseGuard's actions are all `GET`.
+- Action descriptions are limited to 255 characters (enforced by `forge lint`).
+- The agent cannot change Jira. Remediation stays in the ReleaseGuard page behind confirmation.
+
+## MCP and Teamwork Graph (not implemented)
+
+Planned for phase 7. Current docs describe a [`rovo:mcp`](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/) module that exposes existing `action` modules as MCP tools for Rovo Studio agents and (in Preview, admin-enabled) third-party MCP clients. That makes it a natural fit for the two actions above. `@forge/api` 8.6 exposes `requestTeamworkGraph`; requirements still to be verified. Neither is declared in the manifest yet.

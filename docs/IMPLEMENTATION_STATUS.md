@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-16 (phase 5 implemented; awaiting deploy and real-site verification).
+Last updated: 2026-12-16 (phase 6 deployed; awaiting verification in Rovo Chat).
 
 Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · 🔶 partial · ⬜ not started
 
@@ -13,7 +13,7 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | 3. Risk engine | ✅ | Deterministic scoring, bands, readiness, evidence-backed findings, recommendations text, risk dashboard, history. 63 automated tests. Verified on a real release: seeded v1.0 produced exactly the expected 75 / Critical / Not ready with 4 findings. |
 | 4. Confluence and dependencies | 🔶 | Dependency intelligence from Jira "Blocks" links done (list view and longest chain). Confluence not started. |
 | 5. Recommendations and actions | ✅ | Two user-confirmed actions (add comment, create linked remediation issue) with permission checks, server-side finding re-check, duplicate prevention, read-back verification and action history. **Verified on the dev site** (RD v1.0: comment on RD-1, remediation issue RD-7 created and linked; both logged as succeeded). Bug found in that test and fixed: the remediation issue inherited the project's default priority (Critical) and was scored as a new risk (75 → 100). Issues labelled `releaseguard` are now listed as remediation in progress and not scored (rules `rules-2026.12.2`). 82 automated tests. Other actions from the prompt (assign issue, update field) not implemented. |
-| 6. Rovo agent | ⬜ | |
+| 6. Rovo agent | 🟡 | `rovo:agent` "ReleaseGuard AI" with two read-only GET actions: list releases, and get release risk (same deterministic engine; next unreleased release by default; top 10 findings with absolute issue links; not-evaluated checks; blocking chain; remediation in progress). Manifest checked against the Forge CLI 14.2.0 schema and current docs; `forge lint` clean; deployed to development (4.2.0). 101 automated tests. **Not yet verified in Rovo Chat** on the dev site (requires Rovo to be activated there). |
 | 7. MCP and Teamwork Graph | ⬜ | |
 | 8. Final QA and submission | ⬜ | |
 
@@ -35,7 +35,7 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | Settings (configurable weights, approval/requirement definitions) | ⬜ |
 | Confluence decisions and evidence | ⬜ |
 | Jira remediation actions with confirmation and history | 🟡 (comment, create remediation issue) |
-| Rovo agent | ⬜ |
+| Rovo agent (read-only Q&A on release risk) | 🟡 |
 | MCP tools | ⬜ |
 | Teamwork Graph | ⬜ |
 
@@ -44,10 +44,11 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | Integration | Implemented | Tested |
 |---|---|---|
 | Jira REST v3 (read) | Yes | Automated tests with fake Jira; verified on the dev site. |
-| Jira REST v3 (write: comment, create issue, link) | Yes | Automated tests with fake Jira. Real-site test pending. |
+| Jira REST v3 (write: comment, create issue, link) | Yes | Automated tests with fake Jira; verified on the dev site (RD-1 comment, RD-7 created and linked). |
 | Forge KVS | Yes | Automated tests with in-memory store; history write verified indirectly on the dev site (Activity tab not yet checked). |
 | Confluence | No | — |
-| Rovo / MCP / Teamwork Graph | No | — |
+| Rovo agent and actions | Yes | Automated tests (handlers and service on fake Jira). Deployed; not yet tested in Rovo Chat. |
+| MCP / Teamwork Graph | No | — |
 
 ## Known bugs and limitations
 
@@ -61,11 +62,13 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 
 ## Manual configuration required
 
+- Rovo must be activated on the Jira site for the ReleaseGuard AI agent to appear in Rovo Chat.
+
 - Demo data: `node scripts/seed-demo-data.mjs --site <site>.atlassian.net --project "ReleaseGuard Demo"` creates release v1.0 and six fictional issues (credentials in `~/.config/releaseguard/jira-demo.env`, outside the repo). Expected result: 75 / Critical / Not ready.
 
 ## Remaining submission blockers
 
-1. Deploy and verify phase 5 on the dev site (needs `forge login`, then deploy with `--approve MAJOR_VERSION_RULE` and `forge install --upgrade` for `write:jira-work`).
-2. Rovo agent (phase 6): verify current module and action schema first.
-3. Confluence integration (phase 4).
+1. Verify the Rovo agent in Rovo Chat on the dev site (Rovo must be activated on the site).
+2. Confluence integration (phase 4).
+3. MCP (`rovo:mcp`) and Teamwork Graph (phase 7).
 4. Codegeist submission materials (video, description, screenshots).
