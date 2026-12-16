@@ -286,9 +286,10 @@ function summarizeDevelopment(development: DevelopmentInfo): DevelopmentSummary 
     return { status: 'unavailable', detail: development.reason, checkedIssues: 0, linkedPullRequests: 0 };
   }
   const linkedPullRequests = Object.values(development.pullRequestsByIssueId).reduce((sum, prs) => sum + prs.length, 0);
+  const issues = development.checkedIssueCount === 1 ? 'Done issue' : 'Done issues';
   const checked = development.truncated
-    ? `Checked the first ${development.checkedIssueCount} Done issues for linked pull requests.`
-    : `Checked ${development.checkedIssueCount} Done issues for linked pull requests.`;
+    ? `Checked the first ${development.checkedIssueCount} ${issues} for linked pull requests.`
+    : `Checked ${development.checkedIssueCount} ${issues} for linked pull requests.`;
   // Teamwork Graph returns empty results (not an error) when a scope is not
   // granted, so "none found" is reported with that caveat.
   const caveat =
