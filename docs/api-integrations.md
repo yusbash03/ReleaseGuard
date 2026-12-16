@@ -82,6 +82,20 @@ Limitations (from Atlassian docs):
 - Action descriptions are limited to 255 characters (enforced by `forge lint`).
 - The agent cannot change Jira. Remediation stays in the ReleaseGuard page behind confirmation.
 
-## MCP and Teamwork Graph (not implemented)
+## MCP (implemented; deploy and verification pending)
 
-Planned for phase 7. Current docs describe a [`rovo:mcp`](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/) module that exposes existing `action` modules as MCP tools for Rovo Studio agents and (in Preview, admin-enabled) third-party MCP clients. That makes it a natural fit for the two actions above. `@forge/api` 8.6 exposes `requestTeamworkGraph`; requirements still to be verified. Neither is declared in the manifest yet.
+Verified against the [`rovo:mcp`](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/) docs and the Forge CLI 16.2.0 schema.
+
+- `rovo:mcp` `releaseguard-mcp` ("ReleaseGuard AI") exposes `releaseguard-list-releases` and `releaseguard-get-release-risk` as tools. It reuses the Rovo actions unchanged: same handlers, validation, `asUser()` and read-only behaviour.
+- `app.rovo` (tag `rguard`, description, keywords) is required with `rovo:mcp` from 5 Jan 2027, and lets agents discover the tools. Limits: tag ≤ 8 characters, description ≤ 100, keywords ≤ 50 characters combined.
+- Consumers: custom agents in Rovo Studio, and (Preview) third-party MCP clients at `https://mcp.atlassian.com/forge/<app id>`, which a site or org admin must enable. See [setup.md](setup.md#using-the-mcp-tools).
+- No new scopes.
+
+## Teamwork Graph (not implemented)
+
+Findings so far (docs checked 2026-12-16):
+- The Teamwork Graph API is in Preview. Forge calls it with `asUser().requestTeamworkGraph(query, variables)` (available in `@forge/api` 8.6). New apps must use curated queries or persisted Cypher queries.
+- Relevant curated queries take a Jira work-item ARI (`ari:cloud:jira:{cloudId}:issue/{issueId}`): `jiraWorkItemDevelopmentArtifacts`, `jiraWorkItemLinkedExternalPullRequests`, `jiraWorkItemLinkedExternalDeployments`, `jiraWorkItemHierarchy`. Each returns at most 25 results per page.
+- Each object type read needs its own scope (e.g. `read:graph:issue:jira`, `read:graph:pull-request:external`). Missing scopes do not error; results are silently empty.
+- Installing an app with Teamwork Graph scopes requires an organization admin.
+- Development artifacts exist only if a development tool (e.g. GitHub, Bitbucket) is connected to the site.

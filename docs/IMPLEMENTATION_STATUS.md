@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-16 (phase 6 deployed; awaiting verification in Rovo Chat).
+Last updated: 2026-12-16 (phase 6 deployed, awaiting verification in Rovo Chat; phase 7 MCP configured, not deployed).
 
 Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · 🔶 partial · ⬜ not started
 
@@ -14,7 +14,7 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | 4. Confluence and dependencies | 🔶 | Dependency intelligence from Jira "Blocks" links done (list view and longest chain). Confluence not started. |
 | 5. Recommendations and actions | ✅ | Two user-confirmed actions (add comment, create linked remediation issue) with permission checks, server-side finding re-check, duplicate prevention, read-back verification and action history. **Verified on the dev site** (RD v1.0: comment on RD-1, remediation issue RD-7 created and linked; both logged as succeeded). Bug found in that test and fixed: the remediation issue inherited the project's default priority (Critical) and was scored as a new risk (75 → 100). Issues labelled `releaseguard` are now listed as remediation in progress and not scored (rules `rules-2026.12.2`). 82 automated tests. Other actions from the prompt (assign issue, update field) not implemented. |
 | 6. Rovo agent | 🟡 | `rovo:agent` "ReleaseGuard AI" with two read-only GET actions: list releases, and get release risk (same deterministic engine; next unreleased release by default; top 10 findings with absolute issue links; not-evaluated checks; blocking chain; remediation in progress). Manifest checked against the Forge CLI 14.2.0 schema and current docs; `forge lint` clean; deployed to development (4.2.0). 101 automated tests. **Not yet verified in Rovo Chat** on the dev site (requires Rovo to be activated there). |
-| 7. MCP and Teamwork Graph | ⬜ | |
+| 7. MCP and Teamwork Graph | 🔶 | MCP: `rovo:mcp` module exposing the two read-only agent actions as tools, plus the required `app.rovo` metadata. Not yet deployed (Forge CLI upgraded to 16.2.0 to support `app.rovo`; needs `forge login` again). Teamwork Graph: researched, not implemented (see api-integrations.md). |
 | 8. Final QA and submission | ⬜ | |
 
 ## Features
@@ -36,7 +36,7 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | Confluence decisions and evidence | ⬜ |
 | Jira remediation actions with confirmation and history | 🟡 (comment, create remediation issue) |
 | Rovo agent (read-only Q&A on release risk) | 🟡 |
-| MCP tools | ⬜ |
+| MCP tools (same read-only actions) | 🔶 (configured; not deployed or tested) |
 | Teamwork Graph | ⬜ |
 
 ## Integrations
@@ -48,7 +48,8 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | Forge KVS | Yes | Automated tests with in-memory store; history write verified indirectly on the dev site (Activity tab not yet checked). |
 | Confluence | No | — |
 | Rovo agent and actions | Yes | Automated tests (handlers and service on fake Jira). Deployed; not yet tested in Rovo Chat. |
-| MCP / Teamwork Graph | No | — |
+| MCP (`rovo:mcp`) | Yes (manifest only) | Not yet deployed or tested. |
+| Teamwork Graph | No | — |
 
 ## Known bugs and limitations
 
@@ -70,5 +71,5 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 
 1. Verify the Rovo agent in Rovo Chat on the dev site (Rovo must be activated on the site).
 2. Confluence integration (phase 4).
-3. MCP (`rovo:mcp`) and Teamwork Graph (phase 7).
+3. Deploy and verify MCP; decide on Teamwork Graph (phase 7).
 4. Codegeist submission materials (video, description, screenshots).

@@ -59,6 +59,15 @@ modules:
       actions:
         - releaseguard-list-releases
         - releaseguard-get-release-risk
+  # MCP server: exposes the same read-only actions as tools, for custom agents
+  # in Rovo Studio and (Preview, once a site admin enables it) third-party MCP
+  # clients at https://mcp.atlassian.com/forge/<app id>.
+  rovo:mcp:
+    - key: releaseguard-mcp
+      name: ReleaseGuard AI
+      tools:
+        - releaseguard-list-releases
+        - releaseguard-get-release-risk
   action:
     - key: releaseguard-list-releases
       name: List releases
@@ -113,6 +122,15 @@ permissions:
     # Forge Key-Value Storage: analysis history, action claims and action history.
     - storage:app
 app:
+  # Rovo discovery metadata, required with rovo:mcp (from 5 Jan 2027).
+  # Limits: tag <= 8 chars, description <= 100, keywords <= 50 chars combined.
+  rovo:
+    tag: rguard
+    description: Deterministic release-readiness and risk analysis for Jira releases
+    keywords:
+      - release-risk
+      - readiness
+      - jira-releases
   runtime:
     name: nodejs24.x
     memoryMB: 256

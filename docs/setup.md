@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- Node.js 22 or 24 (the Forge CLI officially supports only these; Node 26 works but prints a warning).
-- Forge CLI (`npm install -g @forge/cli`), logged in with `forge login`.
+- Node.js ^22.23.4, ^24.22.1 or >=26.12.1 (required by Forge CLI 16).
+- Forge CLI 16 or later (`npm install -g @forge/cli@latest`), logged in with `forge login`. Older CLIs reject the `app.rovo` manifest field that the `rovo:mcp` module needs.
 - A Jira Cloud site where you can install apps.
 
 ## Install dependencies
@@ -55,6 +55,15 @@ Requires Rovo to be activated on the site (Atlassian Administration). After depl
 3. Ask, for example, "Is release v1.0 in project RD ready to ship?"
 
 The agent is read-only. It answers from the same analysis as the project page, but chat analyses are not saved to history.
+
+## Using the MCP tools
+
+The `rovo:mcp` module exposes the agent's two read-only actions as MCP tools.
+
+- **Rovo Studio:** Ask Rovo → agent selector → Create agent → Tools → Add tools → Connected apps → ReleaseGuard AI.
+- **Third-party MCP clients (Preview):** a site or org admin must first enable the tools in Atlassian Administration → Apps → Sites → your site → Connected apps → ReleaseGuard AI → Tools. The endpoint is `https://mcp.atlassian.com/forge/<app id>`, where `<app id>` is the UUID at the end of `app.id` in `manifest.yml`. The client signs in with OAuth as an Atlassian user and sees only what that user can see.
+
+External clients have no Jira page context, so they must pass `projectKey`.
 
 ## Logs
 
