@@ -81,7 +81,15 @@ export function ErrorBanner({ error, onRetry }: { error: ApiError; onRetry?: () 
 }
 
 /** A link to a Jira issue or Confluence page that opens in a new tab. */
+/**
+ * A link to evidence: a Jira path such as "/browse/RD-1", or the absolute URL
+ * of a pull request in a connected tool. Evidence without a link (e.g. a pull
+ * request the tool gave no URL for) is shown as plain text.
+ */
 export function EvidenceLink({ path, children }: { path: string; children: React.ReactNode }) {
+  if (!path) {
+    return <span>{children}</span>;
+  }
   return (
     <button
       type="button"

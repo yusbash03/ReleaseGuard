@@ -8,7 +8,7 @@ import type { RiskCategory, RiskClassification, Severity } from '../shared/contr
  * `ANALYSIS_VERSION` so stored analyses record which rules produced them.
  */
 
-export const ANALYSIS_VERSION = 'rules-2026.12.2';
+export const ANALYSIS_VERSION = 'rules-2026.12.3';
 
 /** Maximum possible risk score. */
 export const MAX_RISK_SCORE = 100;
@@ -46,6 +46,12 @@ export const RISK_RULES: Record<RiskCategory, RiskRule> = {
     label: 'Overdue work',
     points: 15,
     severity: 'medium',
+  },
+  unmerged_pull_request: {
+    category: 'unmerged_pull_request',
+    label: 'Done issues with unmerged pull requests',
+    points: 15,
+    severity: 'high',
   },
   missing_required_approval: {
     category: 'missing_required_approval',
@@ -97,3 +103,13 @@ export const BLOCKING_LINK_TYPE_NAMES: ReadonlyArray<string> = ['blocks'];
 
 /** Maximum number of release issues fetched and analysed in one run. */
 export const MAX_ISSUES_PER_ANALYSIS = 500;
+
+/**
+ * Maximum number of Done issues whose linked pull requests are read from
+ * Teamwork Graph in one analysis (one GraphQL field per issue). Keeps the
+ * analysis fast and well inside platform limits.
+ */
+export const MAX_DEVELOPMENT_ISSUES = 100;
+
+/** Pull request states that mean the code is not merged yet. */
+export const UNMERGED_PULL_REQUEST_STATUSES: ReadonlyArray<string> = ['OPEN', 'DRAFT'];

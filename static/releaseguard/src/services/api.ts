@@ -75,5 +75,11 @@ export const api = {
 export async function openInProduct(path: string): Promise<void> {
   const context = await view.getContext();
   // siteUrl comes from Forge (e.g. https://your-site.atlassian.net), never from user input.
-  await router.open(new URL(path, context.siteUrl).toString());
+  // An absolute path (a pull request URL, already limited to https by the
+  // backend) is kept as is; Jira asks the user before leaving the site.
+  const url = new URL(path, context.siteUrl);
+  if (url.protocol !== 'https:') {
+    throw new Error('Only https links can be opened.');
+  }
+  await router.open(url.toString());
 }

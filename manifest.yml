@@ -37,6 +37,10 @@ modules:
           and the recommendation.
         - Mention unresolved blocking chains (longestBlockingChain) when there
           are any.
+        - Findings of category "unmerged pull request" mean Jira says the
+          issue is Done but its linked pull request is not merged; give the
+          pull request links from relatedEvidence. If pullRequestCheck is
+          unavailable, say pull requests were not checked and why.
         - List every check in notEvaluatedChecks as "not evaluated". Never
           describe a check that was not evaluated as passed or fine.
         - Mention issues in remediationInProgress as fixes already under way.
@@ -121,6 +125,11 @@ permissions:
     - write:jira-work
     # Forge Key-Value Storage: analysis history, action claims and action history.
     - storage:app
+    # Atlassian Teamwork Graph (Preview, read-only, always as the current user):
+    # pull requests linked to the release's Done issues, for the
+    # "Done issue with unmerged pull request" check. Work item -> pull request.
+    - read:graph:issue:jira
+    - read:graph:pull-request:external
 app:
   # Rovo discovery metadata, required with rovo:mcp (from 5 Jan 2027).
   # Limits: tag <= 8 chars, description <= 100, keywords <= 50 chars combined.

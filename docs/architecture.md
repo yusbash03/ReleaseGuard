@@ -29,7 +29,7 @@ Rovo Chat uses a second path into the same services: the `rovo:agent` module cal
 | Contracts | `src/shared/contracts.ts` | DTOs shared with the frontend (copied at build time). Types only, no imports. |
 | Domain | `src/domain/` | `riskRules.ts` (all weights, bands, priority names, link types), `riskEngine.ts` (deterministic scoring), `dependencyGraph.ts`. No I/O. |
 | Application | `src/application/` | `releaseService.ts` (use cases), `actionService.ts` (confirmed Jira writes), `releaseAssistantService.ts` (Rovo agent: resolves project keys and release names, read-only), `container.ts` (composition root: wires real Forge APIs). |
-| Infrastructure | `src/infrastructure/` | `jira/` (client with retry/error mapping, zod response schemas, mappers, repository), `storage/` (KVS history), `logging/`. |
+| Infrastructure | `src/infrastructure/` | `jira/` (client with retry/error mapping, zod response schemas, mappers, repository), `teamworkGraph/` (linked pull requests via the Teamwork Graph API), `storage/` (KVS history and actions), `logging/`. |
 | Presentation | `src/resolvers/`, `src/validation/`, `src/rovo/`, `src/index.ts` | Context extraction, payload validation, error envelope, resolver registration; Rovo action handlers. |
 
 The frontend mirrors this: `services/api.ts` (only gateway to the backend), `hooks/` (state), `pages/` and `components/` (rendering only), `utils/format.ts` (labels).
@@ -43,6 +43,7 @@ The frontend mirrors this: `services/api.ts` (only gateway to the backend), `hoo
 - **Shared contracts by copy.** react-scripts cannot import outside `src/`, so `scripts/sync-contracts.js` copies the contracts before each build. This avoids hand-maintained duplicates.
 - **Errors as values.** Errors thrown from a Forge resolver reach the browser as an opaque failure, so resolvers return an envelope with a safe message and a machine-readable code.
 - **History without content.** Stored entries contain scores, counts and timestamps only, so stored data can never reveal issues another user cannot see.
+- **Optional data sources degrade, they never break.** Teamwork Graph (pull requests) is optional: if it fails, its check is reported as not evaluated with the reason and everything else still works.
 - **The Rovo agent is read-only.** Chat answers reuse the deterministic analysis and never write history or change Jira; Jira changes need the page's preview-and-confirm flow. AI phrases the answer but never produces the score.
 - **React 16 + CSS instead of Atlaskit components.** Current Atlaskit packages require React 18. Styles mirror Atlassian Design System tokens. Upgrading to React 18 + Atlaskit is a candidate follow-up.
 

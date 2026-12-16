@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRelease, classifyPriority, classifyScore } from '../../src/domain/riskEngine';
 import { RISK_RULES } from '../../src/domain/riskRules';
+import type { DevelopmentInfo, LinkedPullRequest } from '../../src/domain/model';
 import { NOW, done, issueSummary, releaseIssue, snapshot } from '../fixtures/builders';
 
 describe('risk engine: scoring bands', () => {
@@ -174,7 +175,8 @@ describe('risk engine: resolved work and missing evidence', () => {
   it('reports approval, requirement and documentation checks as not evaluated instead of guessing', () => {
     const result = analyzeRelease(snapshot([releaseIssue()]), NOW);
     const notEvaluated = result.checks.filter((c) => c.status === 'not_evaluated').map((c) => c.category);
-    expect(notEvaluated).toEqual(['missing_required_approval', 'missing_release_requirement', 'documentation_inconsistency']);
+    // The pull request check is also not evaluated here: this snapshot has no Teamwork Graph data.
+    expect(notEvaluated).toEqual(['unmerged_pull_request', 'missing_required_approval', 'missing_release_requirement', 'documentation_inconsistency']);
     expect(result.findings.some((f) => notEvaluated.includes(f.category))).toBe(false);
   });
 
@@ -192,5 +194,82 @@ describe('classifyPriority', () => {
     expect(classifyPriority('high')).toBe('high');
     expect(classifyPriority('Medium')).toBeNull();
     expect(classifyPriority(null)).toBeNull();
+  });
+});
+
+describe('risk engine: unmerged pull requests (Teamwork Graph)', () => {
+  const pr = (overrides: Partial<LinkedPullRequest> = {}): LinkedPullRequest => ({
+    id: 'pr-1',
+    displayId: '12',
+    title: 'Add checkout retry',
+    status: 'OPEN',
+    url: 'https://github.com/example/repo/pull/12',
+    ...overrides,
+  });
+  const dev = (pullRequestsByIssueId: Record<string, LinkedPullRequest[]>, checkedIssueCount = 1, truncated = false): DevelopmentInfo => ({
+    status: 'available',
+    pullRequestsByIssueId,
+    checkedIssueCount,
+    truncated,
+  });
+
+  it('flags a Done issue whose linked pull request is still open, with the PR as evidence', () => {
+    const issue = done({ id: '501', key: 'RG-5' });
+    const result = analyzeRelease(snapshot([issue], false, dev({ '501': [pr()] })), NOW);
+
+    expect(result.riskScore).toBe(RISK_RULES.unmerged_pull_request.points);
+    const [finding] = result.findings;
+    expect(finding).toMatchObject({ id: 'unmerged_pull_request:RG-5', severity: 'high' });
+    expect(finding?.relatedEvidence).toEqual([
+      { provider: 'development', externalId: 'pr-1', title: '#12 Add checkout retry (open)', path: 'https://github.com/example/repo/pull/12' },
+    ]);
+    expect(finding?.recommendation).toContain('Merge #12');
+    expect(result.development).toMatchObject({ status: 'available', checkedIssues: 1, linkedPullRequests: 1 });
+    expect(result.checks.find((c) => c.category === 'unmerged_pull_request')?.status).toBe('evaluated');
+  });
+
+  it('treats drafts as unmerged, and merged or declined pull requests as fine', () => {
+    const issues = [done({ id: '1', key: 'RG-1' }), done({ id: '2', key: 'RG-2' }), done({ id: '3', key: 'RG-3' })];
+    const result = analyzeRelease(
+      snapshot(issues, false, dev({ '1': [pr({ status: 'DRAFT' })], '2': [pr({ status: 'MERGED' })], '3': [pr({ status: 'DECLINED' })] }, 3)),
+      NOW
+    );
+    expect(result.findings.map((f) => f.id)).toEqual(['unmerged_pull_request:RG-1']);
+  });
+
+  it('raises one finding per issue however many pull requests are open', () => {
+    const result = analyzeRelease(
+      snapshot([done({ id: '1', key: 'RG-1' })], false, dev({ '1': [pr({ id: 'a', displayId: '1' }), pr({ id: 'b', displayId: '2' })] })),
+      NOW
+    );
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]?.relatedEvidence).toHaveLength(2);
+    expect(result.riskScore).toBe(15);
+  });
+
+  it('ignores open pull requests on unresolved issues (work in progress is expected)', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ id: '1', key: 'RG-1' })], false, dev({ '1': [pr()] })), NOW);
+    expect(result.findings).toEqual([]);
+  });
+
+  it('uses the title when the pull request has no display id, and keeps a missing URL empty', () => {
+    const result = analyzeRelease(snapshot([done({ id: '1', key: 'RG-1' })], false, dev({ '1': [pr({ displayId: null, url: null })] })), NOW);
+    expect(result.findings[0]?.relatedEvidence[0]).toMatchObject({ title: 'Add checkout retry (open)', path: '' });
+    expect(result.findings[0]?.recommendation).toContain('Merge "Add checkout retry"');
+  });
+
+  it('reports the check as not evaluated, with the reason, when Teamwork Graph is unavailable', () => {
+    const result = analyzeRelease(snapshot([done({ id: '1', key: 'RG-1' })], false, { status: 'unavailable', reason: 'Teamwork Graph could not be reached.' }), NOW);
+    const check = result.checks.find((c) => c.category === 'unmerged_pull_request');
+    expect(check).toMatchObject({ status: 'not_evaluated', detail: 'Pull requests were not checked: Teamwork Graph could not be reached.' });
+    expect(result.development).toMatchObject({ status: 'unavailable', linkedPullRequests: 0 });
+  });
+
+  it('warns that "no pull requests" may mean missing access, and notes truncation', () => {
+    const none = analyzeRelease(snapshot([done({ id: '1', key: 'RG-1' })], false, dev({}, 1)), NOW);
+    expect(none.development.detail).toContain('check that an admin has approved');
+    const truncated = analyzeRelease(snapshot([done({ id: '1', key: 'RG-1' })], false, dev({ '1': [pr({ status: 'MERGED' })] }, 100, true)), NOW);
+    expect(truncated.development.detail).toContain('first 100');
+    expect(truncated.checks.find((c) => c.category === 'unmerged_pull_request')?.detail).toContain('Only some Done issues');
   });
 });

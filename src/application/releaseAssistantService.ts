@@ -1,4 +1,4 @@
-import type { ProjectSummary, ReleaseStatus, ReleaseSummary, RiskFinding, Severity } from '../shared/contracts';
+import type { EvidenceReference, ProjectSummary, ReleaseStatus, ReleaseSummary, RiskFinding, Severity } from '../shared/contracts';
 import { AppError } from '../shared/errors';
 import type { JiraRepository } from '../infrastructure/jira/jiraRepository';
 import { logger } from '../infrastructure/logging/logger';
@@ -55,8 +55,8 @@ export interface AgentFinding {
   owner: string | null;
   riskPoints: number;
   recommendation: string;
-  /** Other issues involved, e.g. the issues blocking this one. */
-  relatedIssueKeys: string[];
+  /** Other evidence, e.g. the issues blocking this one or unmerged pull requests, with links. */
+  relatedEvidence: Array<{ title: string; url: string }>;
 }
 
 export interface AgentReleaseRisk {
@@ -74,6 +74,8 @@ export interface AgentReleaseRisk {
   /** Checks ReleaseGuard did not run; the agent must not present these as passed. */
   notEvaluatedChecks: string[];
   dependencies: { unresolvedBlockingLinks: number; longestBlockingChain: string[] };
+  /** Whether linked pull requests (Teamwork Graph) were checked, and why not if not. */
+  pullRequestCheck: { status: 'available' | 'unavailable'; detail: string; linkedPullRequests: number };
   /** Issues created by ReleaseGuard to fix a finding; not scored separately. */
   remediationInProgress: string[];
   /** True when the release had more issues than ReleaseGuard analyses. */
@@ -154,6 +156,11 @@ export class ReleaseAssistantService {
         unresolvedBlockingLinks: result.dependencies.unresolvedCount,
         longestBlockingChain: result.dependencies.longestChain,
       },
+      pullRequestCheck: {
+        status: result.development.status,
+        detail: result.development.detail,
+        linkedPullRequests: result.development.linkedPullRequests,
+      },
       remediationInProgress: result.remediationIssueKeys,
       truncated: analysis.truncated,
       notes,
@@ -211,15 +218,20 @@ function toAgentRelease(release: ReleaseSummary): AgentRelease {
   return { name: release.name, status: release.status, releaseDate: release.releaseDate, overdue: release.overdue };
 }
 
+/** Jira evidence has site-relative paths; development evidence already has an absolute URL. */
+function evidenceUrl(evidence: EvidenceReference, baseUrl: string | null): string {
+  return evidence.provider === 'development' ? evidence.path : `${baseUrl ?? ''}${evidence.path}`;
+}
+
 function toAgentFinding(finding: RiskFinding, baseUrl: string | null): AgentFinding {
   return {
     severity: finding.severity,
     title: finding.title,
     issueKey: finding.source.externalId,
-    issueUrl: `${baseUrl ?? ''}${finding.source.path}`,
+    issueUrl: evidenceUrl(finding.source, baseUrl),
     owner: finding.owner?.displayName ?? null,
     riskPoints: finding.riskPoints,
     recommendation: finding.recommendation,
-    relatedIssueKeys: finding.relatedEvidence.map((evidence) => evidence.externalId),
+    relatedEvidence: finding.relatedEvidence.map((evidence) => ({ title: evidence.title, url: evidenceUrl(evidence, baseUrl) })),
   };
 }

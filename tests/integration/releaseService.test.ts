@@ -1,3 +1,4 @@
+import { unavailableDevelopment } from '../../src/infrastructure/teamworkGraph/developmentRepository';
 import { describe, expect, it } from 'vitest';
 import { ReleaseService } from '../../src/application/releaseService';
 import { JiraClient } from '../../src/infrastructure/jira/jiraClient';
@@ -32,7 +33,7 @@ function serviceWith(store: KeyValueStore = memoryStore(), handler = standardJir
   const fake = fakeJira(handler);
   const service = new ReleaseService({
     jira: new JiraRepository(new JiraClient(fake.request, { sleep: async () => undefined })),
-    history: new KvsAnalysisHistoryRepository(store),
+    history: new KvsAnalysisHistoryRepository(store), development: unavailableDevelopment('Not configured in this test.'),
     now: () => NOW,
   });
   return { service, calls: fake.calls };
@@ -130,5 +131,48 @@ describe('ReleaseService.listReleases', () => {
     }));
     const releases = await service.listReleases('10000');
     expect(releases.map((r) => r.name)).toEqual(['soon', 'later', 'undated', 'recent', 'old', 'arch']);
+  });
+});
+
+describe('ReleaseService with Teamwork Graph development data', () => {
+  it('sends only Done issues to Teamwork Graph and scores an unmerged pull request', async () => {
+    const requested: string[][] = [];
+    const fake = fakeJira(standardJira);
+    const service = new ReleaseService({
+      jira: new JiraRepository(new JiraClient(fake.request, { sleep: async () => undefined })),
+      history: new KvsAnalysisHistoryRepository(memoryStore()),
+      development: {
+        getLinkedPullRequests: async (issues) => {
+          requested.push(issues.map((issue) => issue.id));
+          const [doneIssue] = issues;
+          return {
+            status: 'available',
+            checkedIssueCount: issues.length,
+            truncated: false,
+            pullRequestsByIssueId: doneIssue
+              ? { [doneIssue.id]: [{ id: 'pr-9', displayId: '9', title: 'Payment fix', status: 'OPEN', url: 'https://github.com/acme/app/pull/9' }] }
+              : {},
+          };
+        },
+      },
+      now: () => NOW,
+    });
+
+    const analysis = await service.analyzeRelease('10000', '10100');
+
+    // standardJira: RG-1 is unresolved, RG-2 is Done; only RG-2 is checked.
+    expect(requested).toHaveLength(1);
+    expect(requested[0]).toHaveLength(1);
+    expect(analysis.findings.map((f) => f.id)).toEqual(['critical_unresolved_issue:RG-1', 'unmerged_pull_request:RG-2']);
+    expect(analysis.riskScore).toBe(40);
+    expect(analysis.development).toMatchObject({ status: 'available', checkedIssues: 1, linkedPullRequests: 1 });
+  });
+
+  it('still analyses the release when Teamwork Graph is unavailable', async () => {
+    const { service } = serviceWith();
+    const analysis = await service.analyzeRelease('10000', '10100');
+    expect(analysis.riskScore).toBe(25);
+    expect(analysis.development.status).toBe('unavailable');
+    expect(analysis.checks.find((c) => c.category === 'unmerged_pull_request')?.status).toBe('not_evaluated');
   });
 });

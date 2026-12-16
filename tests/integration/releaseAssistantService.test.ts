@@ -1,3 +1,4 @@
+import { unavailableDevelopment } from '../../src/infrastructure/teamworkGraph/developmentRepository';
 import { describe, expect, it } from 'vitest';
 import { MAX_AGENT_FINDINGS, ReleaseAssistantService } from '../../src/application/releaseAssistantService';
 import { ReleaseService } from '../../src/application/releaseService';
@@ -44,7 +45,7 @@ function serviceWith(options: Options = {}) {
   const fake = fakeJira(jiraHandler(options));
   const store = memoryStore();
   const jira = new JiraRepository(new JiraClient(fake.request, { sleep: async () => undefined }));
-  const releases = new ReleaseService({ jira, history: new KvsAnalysisHistoryRepository(store), now: () => NOW });
+  const releases = new ReleaseService({ jira, history: new KvsAnalysisHistoryRepository(store), development: unavailableDevelopment('Not configured in this test.'), now: () => NOW });
   return { service: new ReleaseAssistantService({ releases, jira }), calls: fake.calls, store };
 }
 
@@ -131,7 +132,7 @@ describe('ReleaseAssistantService.getReleaseRisk', () => {
       return { status: 404 };
     });
     const jira = new JiraRepository(new JiraClient(fake.request, { sleep: async () => undefined }));
-    const releases = new ReleaseService({ jira, history: new KvsAnalysisHistoryRepository(memoryStore()), now: () => NOW });
+    const releases = new ReleaseService({ jira, history: new KvsAnalysisHistoryRepository(memoryStore()), development: unavailableDevelopment("n/a"), now: () => NOW });
     const error = await new ReleaseAssistantService({ releases, jira }).getReleaseRisk('RG', undefined).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AppError);
     expect((error as AppError).message).toContain('has no unreleased releases');

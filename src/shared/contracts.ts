@@ -125,6 +125,8 @@ export type RiskCategory =
   | 'high_priority_unresolved_issue'
   | 'blocked_dependency'
   | 'overdue_task'
+  /** A Done issue whose linked pull request is still open (from Teamwork Graph). */
+  | 'unmerged_pull_request'
   | 'missing_required_approval'
   | 'missing_release_requirement'
   | 'documentation_inconsistency';
@@ -136,11 +138,16 @@ export type RiskClassification = 'low' | 'moderate' | 'high' | 'critical';
 export type ReadinessStatus = 'ready' | 'at_risk' | 'not_ready';
 
 export interface EvidenceReference {
-  provider: 'jira' | 'confluence';
-  /** Jira issue key, Confluence page id, etc. */
+  /** Where the evidence lives. "development" = a pull request in a connected tool (e.g. GitHub). */
+  provider: 'jira' | 'confluence' | 'development';
+  /** Jira issue key, Confluence page id, pull request id, etc. */
   externalId: string;
   title: string;
-  /** Relative path inside the Atlassian site, e.g. "/browse/ABC-1". */
+  /**
+   * Relative path inside the Atlassian site, e.g. "/browse/ABC-1", or, for
+   * development evidence, the absolute https URL of the pull request (or ""
+   * when the connected tool gave none).
+   */
   path: string;
 }
 
@@ -224,6 +231,8 @@ export interface ReleaseAnalysis {
   counts: AnalysisCounts;
   truncated: boolean;
   evaluatedAt: string;
+  /** Whether pull request data from Teamwork Graph was available for this analysis. */
+  development: DevelopmentSummary;
   /** The previous stored analysis for this release, if any (for change tracking). */
   previous: AnalysisHistoryEntry | null;
   /**
@@ -231,6 +240,21 @@ export interface ReleaseAnalysis {
    * history. Shown to the user so partial failures are never silent.
    */
   warnings: string[];
+}
+
+/**
+ * Development data (pull requests linked to release issues) read from
+ * Atlassian Teamwork Graph. Optional: when unavailable, the pull request
+ * check is reported as not evaluated and the rest of the analysis is unaffected.
+ */
+export interface DevelopmentSummary {
+  status: 'available' | 'unavailable';
+  /** Plain-language explanation, e.g. why the data was unavailable. */
+  detail: string;
+  /** Done issues whose linked pull requests were checked. */
+  checkedIssues: number;
+  /** Pull requests found linked to those issues. */
+  linkedPullRequests: number;
 }
 
 /**

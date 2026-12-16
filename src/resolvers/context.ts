@@ -22,6 +22,33 @@ export function getProjectIdFromContext(context: ForgeContextLike): string {
   throw new AppError('NO_PROJECT_CONTEXT', 'Open ReleaseGuard from a Jira project to use this feature.');
 }
 
+const CLOUD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The Atlassian site's cloud id, needed to build Teamwork Graph ARIs.
+ *
+ * Read from the platform-supplied context: `cloudId` (resolver context) or
+ * `installContext`, an ARI such as "ari:cloud:jira::site/<cloudId>" (present
+ * in every Forge function context, including Rovo actions). Returns null
+ * when absent, so callers can degrade gracefully instead of failing.
+ */
+export function getCloudIdFromContext(context: ForgeContextLike | undefined): string | null {
+  if (!context) {
+    return null;
+  }
+  if (typeof context.cloudId === 'string' && CLOUD_ID.test(context.cloudId)) {
+    return context.cloudId;
+  }
+  const installContext = context.installContext;
+  if (typeof installContext === 'string') {
+    const match = /^ari:cloud:[a-z-]+::site\/([0-9a-f-]{36})$/i.exec(installContext);
+    if (match?.[1] && CLOUD_ID.test(match[1])) {
+      return match[1];
+    }
+  }
+  return null;
+}
+
 export function getEnvironmentType(context: ForgeContextLike): string {
   return typeof context.environmentType === 'string' ? context.environmentType : 'UNKNOWN';
 }

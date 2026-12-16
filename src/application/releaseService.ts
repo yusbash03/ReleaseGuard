@@ -3,6 +3,7 @@ import { AppError } from '../shared/errors';
 import { analyzeRelease, type EngineResult } from '../domain/riskEngine';
 import { MAX_ISSUES_PER_ANALYSIS } from '../domain/riskRules';
 import type { JiraRepository } from '../infrastructure/jira/jiraRepository';
+import type { DevelopmentRepository } from '../infrastructure/teamworkGraph/developmentRepository';
 import type { AnalysisHistoryRepository } from '../infrastructure/storage/analysisHistoryRepository';
 import { logger } from '../infrastructure/logging/logger';
 
@@ -18,6 +19,8 @@ import { logger } from '../infrastructure/logging/logger';
 export interface ReleaseServiceDeps {
   jira: JiraRepository;
   history: AnalysisHistoryRepository;
+  /** Pull requests from Teamwork Graph. Optional data: failures never break the analysis. */
+  development: DevelopmentRepository;
   /** Injected clock so tests are deterministic. */
   now: () => Date;
 }
@@ -76,8 +79,10 @@ export class ReleaseService {
   async computeAnalysis(projectId: string, releaseId: string): Promise<ComputedAnalysis> {
     const { project, release } = await this.loadRelease(projectId, releaseId);
     const { issues, truncated } = await this.deps.jira.searchReleaseIssues(projectId, releaseId, MAX_ISSUES_PER_ANALYSIS);
+    // Only Done issues are checked for unmerged pull requests.
+    const development = await this.deps.development.getLinkedPullRequests(issues.filter((issue) => issue.statusCategory === 'done'));
     const evaluatedAt = this.deps.now();
-    const result = analyzeRelease({ project, release, issues, truncated }, evaluatedAt);
+    const result = analyzeRelease({ project, release, issues, truncated, development }, evaluatedAt);
     return { project, release, truncated, evaluatedAt, result };
   }
 

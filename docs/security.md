@@ -7,6 +7,8 @@
 | `read:jira-work` | Read the current project, its versions, issues and issue links; check the user's permissions (`mypermissions`); read back created records to verify them. |
 | `write:jira-work` | User-confirmed remediation actions only: add a comment, create a remediation issue, link it to the finding's issue. |
 | `storage:app` | Analysis history, action claims (duplicate prevention) and action history in Forge Key-Value Storage. |
+| `read:graph:issue:jira` | Teamwork Graph (read-only): start the work item → pull request query from the release's Done issues. |
+| `read:graph:pull-request:external` | Teamwork Graph (read-only): read pull requests linked to those issues (status, title, link). |
 
 Adding a scope requires `forge deploy` (which triggers a major version) followed by `forge install --upgrade`, and site admins must approve the new scope.
 
@@ -31,6 +33,14 @@ Adding a scope requires `forge deploy` (which triggers a major version) followed
 - **No authorization from inputs.** Every Jira call uses `asUser()`, so the agent can only read what the chatting user can read. A project the user cannot see fails with NOT_FOUND or PERMISSION_DENIED.
 - **Read-only.** Both actions are `actionVerb: GET`. They do not write Jira or Forge storage (chat analyses are not added to history).
 - **Safe errors.** Expected errors return their user-facing message; unexpected errors return a generic message and are logged with ids and codes only.
+
+## Teamwork Graph
+
+- Queried with `asUser()`: results are permission-filtered for the current user.
+- The site id used in ARIs comes from the Forge context, never from input; issue ids are numeric ids from Jira. Both are validated before use and passed as GraphQL variables, not concatenated into the query text.
+- Pull request URLs are accepted only if they are `https`; the frontend also refuses to open any non-https link.
+- Nothing from Teamwork Graph is stored. History entries keep only scores and counts.
+- Installing an app with Teamwork Graph scopes requires an organization admin, who can also withhold individual scopes.
 
 ## Tenant isolation
 

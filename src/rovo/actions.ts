@@ -2,13 +2,16 @@ import { z } from 'zod';
 import { createReleaseAssistantService } from '../application/container';
 import type { AgentReleaseList, AgentReleaseRisk } from '../application/releaseAssistantService';
 import { logger } from '../infrastructure/logging/logger';
+import { getCloudIdFromContext, type ForgeContextLike } from '../resolvers/context';
 import { AppError } from '../shared/errors';
 
 /**
  * Handlers for the Rovo `action` modules in manifest.yml.
  *
  * How Rovo calls these (from the Forge `action` module docs):
- *   - The function receives `payload`. It holds the action's declared inputs,
+ *   - The function receives `(payload, context)`. `context` is the standard
+ *     Forge function context (trusted; e.g. `installContext`, the site ARI).
+ *   - `payload` It holds the action's declared inputs,
  *     which the LLM extracts from the chat, plus, in some places (e.g. an
  *     open Jira issue), a `context` object with ids such as `projectKey`.
  *   - Whatever the function returns (a string or JSON) is given to the agent,
@@ -102,17 +105,20 @@ function parseInput<T>(schema: z.ZodType<T>, payload: unknown): T {
 }
 
 /** Action `releaseguard-list-releases`: the releases of a Jira project. */
-export function listReleasesAction(payload: unknown): Promise<AgentResponse<AgentReleaseList>> {
+export function listReleasesAction(payload: unknown, context?: ForgeContextLike): Promise<AgentResponse<AgentReleaseList>> {
   return respond('list-releases', () => {
     const input = parseInput(listReleasesInputSchema, payload);
-    return createReleaseAssistantService().listReleases(resolveProjectRef(input.projectKey, input.context));
+    return createReleaseAssistantService(getCloudIdFromContext(context)).listReleases(resolveProjectRef(input.projectKey, input.context));
   });
 }
 
 /** Action `releaseguard-get-release-risk`: deterministic risk analysis of one release. */
-export function getReleaseRiskAction(payload: unknown): Promise<AgentResponse<AgentReleaseRisk>> {
+export function getReleaseRiskAction(payload: unknown, context?: ForgeContextLike): Promise<AgentResponse<AgentReleaseRisk>> {
   return respond('get-release-risk', () => {
     const input = parseInput(releaseRiskInputSchema, payload);
-    return createReleaseAssistantService().getReleaseRisk(resolveProjectRef(input.projectKey, input.context), input.releaseName);
+    return createReleaseAssistantService(getCloudIdFromContext(context)).getReleaseRisk(
+      resolveProjectRef(input.projectKey, input.context),
+      input.releaseName
+    );
   });
 }

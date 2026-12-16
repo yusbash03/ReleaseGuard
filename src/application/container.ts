@@ -6,6 +6,11 @@ import { JiraRepository } from '../infrastructure/jira/jiraRepository';
 import { ActionRepository } from '../infrastructure/storage/actionRepository';
 import { KvsAnalysisHistoryRepository } from '../infrastructure/storage/analysisHistoryRepository';
 import { forgeKeyValueStore } from '../infrastructure/storage/keyValueStore';
+import {
+  TeamworkGraphDevelopmentRepository,
+  unavailableDevelopment,
+  type DevelopmentRepository,
+} from '../infrastructure/teamworkGraph/developmentRepository';
 import { ActionService } from './actionService';
 import { ReleaseAssistantService } from './releaseAssistantService';
 import { ReleaseService } from './releaseService';
@@ -24,25 +29,42 @@ function createJiraClient(): JiraClient {
   return new JiraClient((route, init) => asUser().requestJira(route, init));
 }
 
-export function createReleaseService(jiraClient: JiraClient = createJiraClient()): ReleaseService {
+/**
+ * Teamwork Graph needs the site's cloud id to build work item ARIs. It comes
+ * from the trusted Forge context; without it, the pull request check is
+ * reported as not evaluated.
+ */
+function createDevelopmentRepository(cloudId: string | null): DevelopmentRepository {
+  if (!cloudId) {
+    return unavailableDevelopment('The Jira site id was not available, so Teamwork Graph could not be queried.');
+  }
+  // asUser(): Teamwork Graph only returns objects the current user can see.
+  return new TeamworkGraphDevelopmentRepository(
+    (query, variables, operationName) => asUser().requestTeamworkGraph(query, variables, operationName),
+    cloudId
+  );
+}
+
+export function createReleaseService(cloudId: string | null, jiraClient: JiraClient = createJiraClient()): ReleaseService {
   return new ReleaseService({
     jira: new JiraRepository(jiraClient),
     history: new KvsAnalysisHistoryRepository(forgeKeyValueStore),
+    development: createDevelopmentRepository(cloudId),
     now: () => new Date(),
   });
 }
 
 /** For the Rovo agent's actions: the same services, also acting as the user. */
-export function createReleaseAssistantService(): ReleaseAssistantService {
+export function createReleaseAssistantService(cloudId: string | null): ReleaseAssistantService {
   const jiraClient = createJiraClient();
-  return new ReleaseAssistantService({ releases: createReleaseService(jiraClient), jira: new JiraRepository(jiraClient) });
+  return new ReleaseAssistantService({ releases: createReleaseService(cloudId, jiraClient), jira: new JiraRepository(jiraClient) });
 }
 
-export function createActionService(): ActionService {
+export function createActionService(cloudId: string | null): ActionService {
   const jiraClient = createJiraClient();
   const now = (): Date => new Date();
   return new ActionService({
-    releases: createReleaseService(jiraClient),
+    releases: createReleaseService(cloudId, jiraClient),
     jiraActions: new JiraActionsRepository(jiraClient),
     actions: new ActionRepository(forgeKeyValueStore, now),
     now,

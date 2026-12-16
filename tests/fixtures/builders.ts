@@ -1,5 +1,5 @@
 import type { IssueSummary, ProjectSummary, ReleaseSummary } from '../../src/shared/contracts';
-import type { ReleaseIssue, ReleaseSnapshot } from '../../src/domain/model';
+import type { DevelopmentInfo, ReleaseIssue, ReleaseSnapshot } from '../../src/domain/model';
 
 /**
  * Test data builders. They produce realistic, fully-typed objects with
@@ -49,8 +49,11 @@ export function done(overrides: Partial<ReleaseIssue> = {}): ReleaseIssue {
   return releaseIssue({ status: 'Done', statusCategory: 'done', ...overrides });
 }
 
-export function snapshot(issues: ReleaseIssue[], truncated = false): ReleaseSnapshot {
-  return { project: PROJECT, release: RELEASE, issues, truncated };
+/** Without Teamwork Graph by default, like a site with no development tool connected. */
+export const NO_DEVELOPMENT: DevelopmentInfo = { status: 'unavailable', reason: 'Not configured in this test.' };
+
+export function snapshot(issues: ReleaseIssue[], truncated = false, development: DevelopmentInfo = NO_DEVELOPMENT): ReleaseSnapshot {
+  return { project: PROJECT, release: RELEASE, issues, truncated, development };
 }
 
 /** A fixed "now" so date-based rules are deterministic: 2026-12-16 12:00 UTC. */

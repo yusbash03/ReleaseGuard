@@ -1,5 +1,6 @@
 import type {
   AnalysisCounts,
+  DevelopmentSummary,
   EvidenceReference,
   IssueSummary,
   ReadinessStatus,
@@ -9,7 +10,7 @@ import type {
   RiskFinding,
 } from '../shared/contracts';
 import { buildDependencySummary } from './dependencyGraph';
-import type { ReleaseIssue, ReleaseSnapshot } from './model';
+import type { DevelopmentInfo, LinkedPullRequest, ReleaseIssue, ReleaseSnapshot } from './model';
 import { REMEDIATION_LABEL } from './remediation';
 import {
   ANALYSIS_VERSION,
@@ -18,6 +19,7 @@ import {
   HIGH_PRIORITY_NAMES,
   MAX_RISK_SCORE,
   RISK_RULES,
+  UNMERGED_PULL_REQUEST_STATUSES,
 } from './riskRules';
 
 /**
@@ -50,6 +52,7 @@ export interface EngineResult {
   findings: RiskFinding[];
   checks: RiskCheckResult[];
   dependencies: ReturnType<typeof buildDependencySummary>;
+  development: DevelopmentSummary;
   counts: AnalysisCounts;
 }
 
@@ -147,6 +150,30 @@ export function analyzeRelease(snapshot: ReleaseSnapshot, now: Date): EngineResu
     }
   }
 
+  // --- Unmerged pull request (needs Teamwork Graph development data) -------
+  // A Done issue whose linked pull request is still open or a draft: Jira
+  // says the work is finished, but its code has not been merged, so it may
+  // not actually ship in this release.
+  if (snapshot.development.status === 'available') {
+    const { pullRequestsByIssueId } = snapshot.development;
+    for (const issue of issues.filter((i) => i.statusCategory === 'done')) {
+      const unmerged = (pullRequestsByIssueId[issue.id] ?? []).filter((pr) => UNMERGED_PULL_REQUEST_STATUSES.includes(pr.status));
+      if (unmerged.length === 0) {
+        continue;
+      }
+      const names = unmerged.map(pullRequestName).join(', ');
+      addFinding({
+        category: 'unmerged_pull_request',
+        title: `${issue.key} is Done but has an unmerged pull request`,
+        description: `${issue.key} "${issue.summary}" is "${issue.status}", but its linked pull request${unmerged.length === 1 ? '' : 's'} ${names} ${unmerged.length === 1 ? 'is' : 'are'} not merged.`,
+        source: issueEvidence(issue),
+        relatedEvidence: unmerged.map(pullRequestEvidence),
+        owner: issue.assignee,
+        recommendation: `Merge ${names} before the release, or reopen ${issue.key} if the work is not finished.`,
+      });
+    }
+  }
+
   const findingList = [...findings.values()].sort(compareFindings);
   const uncappedScore = findingList.reduce((sum, finding) => sum + finding.riskPoints, 0);
   const riskScore = Math.min(MAX_RISK_SCORE, uncappedScore);
@@ -168,8 +195,9 @@ export function analyzeRelease(snapshot: ReleaseSnapshot, now: Date): EngineResu
     riskClassification,
     readinessStatus: deriveReadiness(riskClassification, counts, snapshot.truncated),
     findings: findingList,
-    checks: buildChecks(findingList),
+    checks: buildChecks(findingList, snapshot.development),
     dependencies: buildDependencySummary(issues),
+    development: summarizeDevelopment(snapshot.development),
     counts,
   };
 }
@@ -218,7 +246,7 @@ function deriveReadiness(classification: RiskClassification, counts: AnalysisCou
  * what is required; until one is configured they are reported as
  * not evaluated instead of being guessed.
  */
-function buildChecks(findings: ReadonlyArray<RiskFinding>): RiskCheckResult[] {
+function buildChecks(findings: ReadonlyArray<RiskFinding>, development: DevelopmentInfo): RiskCheckResult[] {
   const countFor = (category: RiskCategory): number => findings.filter((f) => f.category === category).length;
 
   const evaluated = (category: RiskCategory, detail: string): RiskCheckResult => ({
@@ -241,10 +269,51 @@ function buildChecks(findings: ReadonlyArray<RiskFinding>): RiskCheckResult[] {
     evaluated('high_priority_unresolved_issue', 'Unresolved issues with priority High or Major.'),
     evaluated('blocked_dependency', 'Unresolved issues with a Jira "is blocked by" link to work that is not done.'),
     evaluated('overdue_task', 'Unresolved issues whose Jira due date has passed.'),
+    development.status === 'available'
+      ? evaluated(
+          'unmerged_pull_request',
+          `Done issues with a linked pull request that is open or a draft (from Atlassian Teamwork Graph).${development.truncated ? ' Only some Done issues were checked.' : ''}`
+        )
+      : notEvaluated('unmerged_pull_request', `Pull requests were not checked: ${development.reason}`),
     notEvaluated('missing_required_approval', 'No approval requirement is defined for this project, so approvals were not checked.'),
     notEvaluated('missing_release_requirement', 'No release requirements are defined for this project, so they were not checked.'),
     notEvaluated('documentation_inconsistency', 'Documentation is not compared yet, so no inconsistency is reported.'),
   ];
+}
+
+function summarizeDevelopment(development: DevelopmentInfo): DevelopmentSummary {
+  if (development.status === 'unavailable') {
+    return { status: 'unavailable', detail: development.reason, checkedIssues: 0, linkedPullRequests: 0 };
+  }
+  const linkedPullRequests = Object.values(development.pullRequestsByIssueId).reduce((sum, prs) => sum + prs.length, 0);
+  const checked = development.truncated
+    ? `Checked the first ${development.checkedIssueCount} Done issues for linked pull requests.`
+    : `Checked ${development.checkedIssueCount} Done issues for linked pull requests.`;
+  // Teamwork Graph returns empty results (not an error) when a scope is not
+  // granted, so "none found" is reported with that caveat.
+  const caveat =
+    linkedPullRequests === 0 && development.checkedIssueCount > 0
+      ? ' None were found. If a development tool such as GitHub is connected, check that an admin has approved ReleaseGuard\'s Teamwork Graph access.'
+      : '';
+  return {
+    status: 'available',
+    detail: checked + caveat,
+    checkedIssues: development.checkedIssueCount,
+    linkedPullRequests,
+  };
+}
+
+function pullRequestName(pr: LinkedPullRequest): string {
+  return pr.displayId ? `#${pr.displayId.replace(/^#/, '')}` : `"${pr.title}"`;
+}
+
+function pullRequestEvidence(pr: LinkedPullRequest): EvidenceReference {
+  return {
+    provider: 'development',
+    externalId: pr.id,
+    title: `${pr.displayId ? `${pullRequestName(pr)} ` : ''}${pr.title} (${pr.status.toLowerCase()})`,
+    path: pr.url ?? '',
+  };
 }
 
 function isRemediationIssue(issue: ReleaseIssue): boolean {

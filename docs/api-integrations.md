@@ -91,11 +91,25 @@ Verified against the [`rovo:mcp`](https://developer.atlassian.com/platform/forge
 - Consumers: custom agents in Rovo Studio, and (Preview) third-party MCP clients at `https://mcp.atlassian.com/forge/<app id>`, which a site or org admin must enable. See [setup.md](setup.md#using-the-mcp-tools).
 - No new scopes.
 
-## Teamwork Graph (not implemented)
+## Teamwork Graph (implemented; real pull request data not yet verified)
 
-Findings so far (docs checked 2026-12-16):
-- The Teamwork Graph API is in Preview. Forge calls it with `asUser().requestTeamworkGraph(query, variables)` (available in `@forge/api` 8.6). New apps must use curated queries or persisted Cypher queries.
-- Relevant curated queries take a Jira work-item ARI (`ari:cloud:jira:{cloudId}:issue/{issueId}`): `jiraWorkItemDevelopmentArtifacts`, `jiraWorkItemLinkedExternalPullRequests`, `jiraWorkItemLinkedExternalDeployments`, `jiraWorkItemHierarchy`. Each returns at most 25 results per page.
-- Each object type read needs its own scope (e.g. `read:graph:issue:jira`, `read:graph:pull-request:external`). Missing scopes do not error; results are silently empty.
-- Installing an app with Teamwork Graph scopes requires an organization admin.
-- Development artifacts exist only if a development tool (e.g. GitHub, Bitbucket) is connected to the site.
+Used for one check: **a Done issue whose linked pull request is still open or a draft** (`unmerged_pull_request`, high, 15 points). Jira says the work is finished, but its code is not merged, so it may not ship.
+
+Verified against the current docs (Teamwork Graph API, curated queries, scopes, limitations) and the site's GraphQL schema (`GET /gateway/api/graphql/twg/schema`).
+
+| Item | Detail |
+|---|---|
+| Call | `asUser().requestTeamworkGraph(query, variables, 'releaseguard_linkedPullRequests')` (`@forge/api` 8.6) |
+| Query | Curated `jiraWorkItemLinkedExternalPullRequests(id: <work item ARI>, first: 25)` → `ExternalPullRequest { id displayId title status url }`. Up to 10 issues per request using aliases (`i0`, `i1`, …), batches sent one after another. |
+| Work item ARI | `ari:cloud:jira:<cloudId>:issue/<issueId>`. `cloudId` comes from the trusted Forge context (`cloudId` or `installContext`). |
+| Issues checked | Only the release's Done issues, at most 100 per analysis (`MAX_DEVELOPMENT_ISSUES`). |
+| Unmerged statuses | `OPEN`, `DRAFT` (`ExternalPullRequestStatus`). `MERGED`, `DECLINED` and `UNKNOWN` raise nothing. |
+| Scopes | `read:graph:issue:jira`, `read:graph:pull-request:external` |
+
+Behaviour and limitations:
+- **Optional.** Any failure (no site id, HTTP error, GraphQL `errors`, unexpected shape, network) makes the check **not evaluated** with the reason; the rest of the analysis is unchanged. Partial results are never used.
+- **Silent empty results.** Teamwork Graph returns empty results, not an error, when a scope is missing or withheld by an admin. When no pull requests are found, the UI says so and suggests checking the app's Teamwork Graph access.
+- **Needs a development tool.** Pull requests appear only if a tool such as GitHub (GitHub for Atlassian app) or Bitbucket is connected to the Jira site and the pull request, branch or commit mentions the issue key.
+- **Preview API.** Breaking changes are possible with one month's notice (Teamwork Graph changelog).
+- **Installation.** Apps with Teamwork Graph scopes must be installed by an organization admin.
+- Pull request links are kept only if they are `https` URLs.

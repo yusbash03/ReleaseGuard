@@ -1,3 +1,4 @@
+import { unavailableDevelopment } from '../../src/infrastructure/teamworkGraph/developmentRepository';
 import { describe, expect, it } from 'vitest';
 import { ActionService } from '../../src/application/actionService';
 import { ReleaseService } from '../../src/application/releaseService';
@@ -86,7 +87,7 @@ function setup(options: JiraOptions = {}) {
   const store = memoryStore();
   let ids = 0;
   const service = new ActionService({
-    releases: new ReleaseService({ jira: new JiraRepository(client), history: new KvsAnalysisHistoryRepository(store), now: () => NOW }),
+    releases: new ReleaseService({ jira: new JiraRepository(client), history: new KvsAnalysisHistoryRepository(store), development: unavailableDevelopment('Not configured in this test.'), now: () => NOW }),
     jiraActions: new JiraActionsRepository(client),
     actions: new ActionRepository(store, () => NOW),
     now: () => NOW,

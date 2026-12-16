@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import { createActionService, createReleaseService } from './application/container';
-import { getAccountIdFromContext, getProjectIdFromContext } from './resolvers/context';
+import { getAccountIdFromContext, getCloudIdFromContext, getProjectIdFromContext } from './resolvers/context';
 import { handle } from './resolvers/handle';
 import { getHealth } from './resolvers/health.resolver';
 import { actionPayloadSchema, executeActionPayloadSchema, parsePayload, releaseIdPayloadSchema } from './validation/schemas';
@@ -25,19 +25,19 @@ resolver.define('getHealth', ({ context }) => handle('getHealth', () => getHealt
 
 /** The Jira project this page is open in. */
 resolver.define('getProject', ({ context }) =>
-  handle('getProject', () => createReleaseService().getProject(getProjectIdFromContext(context)))
+  handle('getProject', () => createReleaseService(getCloudIdFromContext(context)).getProject(getProjectIdFromContext(context)))
 );
 
 /** All versions (releases) of the current project. */
 resolver.define('listReleases', ({ context }) =>
-  handle('listReleases', () => createReleaseService().listReleases(getProjectIdFromContext(context)))
+  handle('listReleases', () => createReleaseService(getCloudIdFromContext(context)).listReleases(getProjectIdFromContext(context)))
 );
 
 /** One release's metadata and issues. Payload: { releaseId }. */
 resolver.define('getReleaseDetails', ({ context, payload }) =>
   handle('getReleaseDetails', () => {
     const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
-    return createReleaseService().getReleaseDetails(getProjectIdFromContext(context), releaseId);
+    return createReleaseService(getCloudIdFromContext(context)).getReleaseDetails(getProjectIdFromContext(context), releaseId);
   })
 );
 
@@ -45,7 +45,7 @@ resolver.define('getReleaseDetails', ({ context, payload }) =>
 resolver.define('analyzeRelease', ({ context, payload }) =>
   handle('analyzeRelease', () => {
     const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
-    return createReleaseService().analyzeRelease(getProjectIdFromContext(context), releaseId);
+    return createReleaseService(getCloudIdFromContext(context)).analyzeRelease(getProjectIdFromContext(context), releaseId);
   })
 );
 
@@ -53,7 +53,7 @@ resolver.define('analyzeRelease', ({ context, payload }) =>
 resolver.define('getAnalysisHistory', ({ context, payload }) =>
   handle('getAnalysisHistory', () => {
     const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
-    return createReleaseService().getAnalysisHistory(getProjectIdFromContext(context), releaseId);
+    return createReleaseService(getCloudIdFromContext(context)).getAnalysisHistory(getProjectIdFromContext(context), releaseId);
   })
 );
 
@@ -65,7 +65,7 @@ resolver.define('getAnalysisHistory', ({ context, payload }) =>
 resolver.define('getActionAvailability', ({ context, payload }) =>
   handle('getActionAvailability', () => {
     const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
-    return createActionService().getAvailability(getProjectIdFromContext(context), releaseId);
+    return createActionService(getCloudIdFromContext(context)).getAvailability(getProjectIdFromContext(context), releaseId);
   })
 );
 
@@ -73,7 +73,7 @@ resolver.define('getActionAvailability', ({ context, payload }) =>
 resolver.define('previewAction', ({ context, payload }) =>
   handle('previewAction', () => {
     const { releaseId, findingId, actionType } = parsePayload(actionPayloadSchema, payload);
-    return createActionService().preview(getProjectIdFromContext(context), releaseId, findingId, actionType);
+    return createActionService(getCloudIdFromContext(context)).preview(getProjectIdFromContext(context), releaseId, findingId, actionType);
   })
 );
 
@@ -81,7 +81,7 @@ resolver.define('previewAction', ({ context, payload }) =>
 resolver.define('executeAction', ({ context, payload }) =>
   handle('executeAction', () => {
     const { releaseId, findingId, actionType } = parsePayload(executeActionPayloadSchema, payload);
-    return createActionService().execute(getProjectIdFromContext(context), releaseId, findingId, actionType, getAccountIdFromContext(context));
+    return createActionService(getCloudIdFromContext(context)).execute(getProjectIdFromContext(context), releaseId, findingId, actionType, getAccountIdFromContext(context));
   })
 );
 
