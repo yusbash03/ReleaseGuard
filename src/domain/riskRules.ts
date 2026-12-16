@@ -8,7 +8,7 @@ import type { RiskCategory, RiskClassification, Severity } from '../shared/contr
  * `ANALYSIS_VERSION` so stored analyses record which rules produced them.
  */
 
-export const ANALYSIS_VERSION = 'rules-2026.12.1';
+export const ANALYSIS_VERSION = 'rules-2026.12.2';
 
 /** Maximum possible risk score. */
 export const MAX_RISK_SCORE = 100;

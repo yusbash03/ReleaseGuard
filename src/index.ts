@@ -1,9 +1,9 @@
 import Resolver from '@forge/resolver';
-import { createReleaseService } from './application/container';
-import { getProjectIdFromContext } from './resolvers/context';
+import { createActionService, createReleaseService } from './application/container';
+import { getAccountIdFromContext, getProjectIdFromContext } from './resolvers/context';
 import { handle } from './resolvers/handle';
 import { getHealth } from './resolvers/health.resolver';
-import { parsePayload, releaseIdPayloadSchema } from './validation/schemas';
+import { actionPayloadSchema, executeActionPayloadSchema, parsePayload, releaseIdPayloadSchema } from './validation/schemas';
 
 /**
  * Backend entry point.
@@ -54,6 +54,34 @@ resolver.define('getAnalysisHistory', ({ context, payload }) =>
   handle('getAnalysisHistory', () => {
     const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
     return createReleaseService().getAnalysisHistory(getProjectIdFromContext(context), releaseId);
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Remediation actions (user-confirmed Jira changes; see ActionService)
+// ---------------------------------------------------------------------------
+
+/** The user's action permissions and the release's action history. Payload: { releaseId }. */
+resolver.define('getActionAvailability', ({ context, payload }) =>
+  handle('getActionAvailability', () => {
+    const { releaseId } = parsePayload(releaseIdPayloadSchema, payload);
+    return createActionService().getAvailability(getProjectIdFromContext(context), releaseId);
+  })
+);
+
+/** Exactly what an action would write, for the user to confirm. Changes nothing. Payload: { releaseId, findingId, actionType }. */
+resolver.define('previewAction', ({ context, payload }) =>
+  handle('previewAction', () => {
+    const { releaseId, findingId, actionType } = parsePayload(actionPayloadSchema, payload);
+    return createActionService().preview(getProjectIdFromContext(context), releaseId, findingId, actionType);
+  })
+);
+
+/** Executes a confirmed action. Payload: { releaseId, findingId, actionType, confirmed: true }. */
+resolver.define('executeAction', ({ context, payload }) =>
+  handle('executeAction', () => {
+    const { releaseId, findingId, actionType } = parsePayload(executeActionPayloadSchema, payload);
+    return createActionService().execute(getProjectIdFromContext(context), releaseId, findingId, actionType, getAccountIdFromContext(context));
   })
 );
 

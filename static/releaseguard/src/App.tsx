@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { EmptyState, ErrorBanner, Lozenge, Spinner } from './components/common';
+import { ConfirmActionDialog } from './components/ConfirmActionDialog';
+import { ActionsContext, useActions } from './hooks/useActions';
 import { useReleaseGuard } from './hooks/useReleaseGuard';
 import { ActivityPage } from './pages/ActivityPage';
 import { AnalysisGate } from './pages/AnalysisGate';
@@ -29,6 +31,7 @@ type TabId = (typeof TABS)[number]['id'];
 /** ReleaseGuard AI project page. Layout and navigation only; state lives in useReleaseGuard. */
 function App(): JSX.Element {
   const rg = useReleaseGuard();
+  const actions = useActions(rg.selectedRelease?.id ?? null);
   const [tab, setTab] = useState<TabId>('overview');
 
   const header = (
@@ -84,8 +87,10 @@ function App(): JSX.Element {
   const analyzing = analysis.status === 'loading';
 
   return (
+    <ActionsContext.Provider value={actions}>
     <main className="rg-app">
       {header}
+      <ConfirmActionDialog />
 
       <div className="rg-toolbar">
         <label className="rg-field">
@@ -143,7 +148,14 @@ function App(): JSX.Element {
             onRetryDetails={rg.details.reload}
           />
         )}
-        {tab === 'activity' && <ActivityPage history={rg.history} onRetry={rg.history.reload} />}
+        {tab === 'activity' && (
+          <ActivityPage
+            history={rg.history}
+            onRetry={rg.history.reload}
+            actions={actions.availability}
+            onRetryActions={actions.availability.reload}
+          />
+        )}
         {(tab === 'overview' || tab === 'risk' || tab === 'dependencies' || tab === 'recommendations') && (
           <AnalysisGate analysis={analysis} onAnalyze={rg.analyze}>
             {(data) =>
@@ -161,6 +173,7 @@ function App(): JSX.Element {
         )}
       </div>
     </main>
+    </ActionsContext.Provider>
   );
 }
 

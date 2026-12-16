@@ -60,8 +60,9 @@ export function ErrorBanner({ error, onRetry }: { error: ApiError; onRetry?: () 
     RATE_LIMITED: 'Jira is busy',
     NO_PROJECT_CONTEXT: 'Open ReleaseGuard from a project',
     INVALID_INPUT: 'Invalid request',
+    CONFLICT: 'Not done',
   };
-  const retryable = error.code !== 'PERMISSION_DENIED' && error.code !== 'NO_PROJECT_CONTEXT' && error.code !== 'INVALID_INPUT';
+  const retryable = error.code !== 'PERMISSION_DENIED' && error.code !== 'NO_PROJECT_CONTEXT' && error.code !== 'INVALID_INPUT' && error.code !== 'CONFLICT';
   return (
     <Banner
       appearance={error.code === 'PERMISSION_DENIED' ? 'warning' : 'error'}

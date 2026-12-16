@@ -41,8 +41,8 @@ export function issueSummary(overrides: Partial<IssueSummary> = {}): IssueSummar
 }
 
 export function releaseIssue(overrides: Partial<ReleaseIssue> = {}): ReleaseIssue {
-  const { blockedBy = [], ...rest } = overrides;
-  return { ...issueSummary(rest), blockedBy };
+  const { blockedBy = [], labels = [], ...rest } = overrides;
+  return { ...issueSummary(rest), blockedBy, labels };
 }
 
 export function done(overrides: Partial<ReleaseIssue> = {}): ReleaseIssue {

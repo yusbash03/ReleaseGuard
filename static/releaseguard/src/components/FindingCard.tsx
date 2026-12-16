@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { RiskFinding } from '../types/contracts';
 import { severityAppearance, severityLabel } from '../utils/format';
+import { ActionButtons } from './ActionButtons';
 import { EvidenceLink, Lozenge } from './common';
 
 /**
@@ -39,6 +40,10 @@ export function FindingCard({ finding, defaultOpen = false }: { finding: RiskFin
             <dd>{finding.owner?.displayName ?? <span className="rg-subtle">Unassigned</span>}</dd>
             <dt>Recommendation</dt>
             <dd>{finding.recommendation}</dd>
+            <dt>Actions</dt>
+            <dd>
+              <ActionButtons finding={finding} />
+            </dd>
           </dl>
         </div>
       )}

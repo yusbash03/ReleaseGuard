@@ -56,6 +56,14 @@ describe('JiraRepository: successful responses', () => {
     }));
     const { issues } = await repo.searchReleaseIssues('10000', '10100', 500);
     expect(issues[0]?.blockedBy.map((l) => l.blocker.key)).toEqual(['RG-2']);
+    expect(issues[0]?.labels).toEqual([]);
+  });
+
+  it('reads issue labels and requests the labels field', async () => {
+    const { repo, calls } = repoWith(() => ({ status: 200, body: { issues: [jiraIssue('RG-7', { labels: ['releaseguard'] })] } }));
+    const { issues } = await repo.searchReleaseIssues('10000', '10100', 500);
+    expect(issues[0]?.labels).toEqual(['releaseguard']);
+    expect((calls[0]?.body as { fields: string[] }).fields).toContain('labels');
   });
 });
 

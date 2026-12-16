@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { AnalysisHistoryEntry } from '../../shared/contracts';
 import { AppError } from '../../shared/errors';
 import { logger } from '../logging/logger';
+import type { KeyValueStore } from './keyValueStore';
 
 /**
  * Stores a short history of analysis results per release.
@@ -18,12 +19,6 @@ export interface AnalysisHistoryRepository {
   /** Newest first. */
   list(projectId: string, releaseId: string): Promise<AnalysisHistoryEntry[]>;
   append(projectId: string, entry: AnalysisHistoryEntry): Promise<void>;
-}
-
-/** Minimal key-value store interface, satisfied by `kvs` from @forge/kvs. */
-export interface KeyValueStore {
-  get<T>(key: string): Promise<T | undefined>;
-  set<T>(key: string, value: T): Promise<void>;
 }
 
 /** How many past analyses to keep per release. */
@@ -48,7 +43,7 @@ const entrySchema = z.object({
 });
 
 export class KvsAnalysisHistoryRepository implements AnalysisHistoryRepository {
-  constructor(private readonly store: KeyValueStore) {}
+  constructor(private readonly store: Pick<KeyValueStore, 'get' | 'set'>) {}
 
   private key(projectId: string, releaseId: string): string {
     return `analysis-history:${projectId}:${releaseId}`;

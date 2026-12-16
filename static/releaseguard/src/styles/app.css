@@ -422,3 +422,69 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Remediation actions ------------------------------------------------- */
+.rg-button--default {
+  background: #091e420f;
+  color: var(--rg-text);
+}
+.rg-button--default:hover {
+  background: #091e4224;
+}
+.rg-done {
+  color: #216e4e;
+  font-size: 14px;
+}
+.rg-reco-list .rg-inline {
+  margin-top: 6px;
+}
+
+/* Modal (ADS Modal dialog look) -------------------------------------- */
+.rg-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 60px;
+  background: #091e427d;
+}
+.rg-modal {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 3px;
+  background: var(--rg-surface);
+  box-shadow: 0 8px 12px #091e4226, 0 0 1px #091e424f;
+  outline: none;
+}
+.rg-modal h2 {
+  margin: 0;
+  padding: 24px 24px 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.rg-modal__body {
+  padding: 8px 24px;
+  overflow-y: auto;
+}
+.rg-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 24px;
+}
+.rg-preview {
+  padding: 12px 16px;
+  border: 1px solid var(--rg-border);
+  border-radius: 3px;
+  background: var(--rg-surface-sunken);
+}
+.rg-preview p {
+  margin: 0 0 8px;
+}
+.rg-preview__summary {
+  font-weight: 600;
+}

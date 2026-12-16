@@ -41,7 +41,7 @@ export function buildDependencySummary(issues: ReadonlyArray<ReleaseIssue>): Dep
 
 /** Removes the `blockedBy` array so DTOs stay flat and serialisable. */
 function stripLinks(issue: ReleaseIssue): DependencyEdge['blocked'] {
-  const { blockedBy: _ignored, ...summary } = issue;
+  const { blockedBy: _ignored, labels: _labels, ...summary } = issue;
   return summary;
 }
 

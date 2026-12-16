@@ -10,6 +10,7 @@ import type {
 } from '../shared/contracts';
 import { buildDependencySummary } from './dependencyGraph';
 import type { ReleaseIssue, ReleaseSnapshot } from './model';
+import { REMEDIATION_LABEL } from './remediation';
 import {
   ANALYSIS_VERSION,
   CLASSIFICATION_BANDS,
@@ -32,6 +33,9 @@ import {
  *     open blockers it has; all blockers are listed as related evidence.
  *   - Findings are keyed by `${category}:${issueKey}`, so an issue returned
  *     twice by Jira is still counted once.
+ *   - Remediation issues (label "releaseguard", created by ReleaseGuard to
+ *     fix an existing finding) raise no findings of their own: the risk is
+ *     already counted on the issue they remediate.
  * Different problems on the same issue (e.g. critical AND overdue) are
  * separate risks and are both counted.
  */
@@ -40,6 +44,7 @@ export interface EngineResult {
   analysisVersion: string;
   riskScore: number;
   uncappedScore: number;
+  remediationIssueKeys: string[];
   riskClassification: RiskClassification;
   readinessStatus: ReadinessStatus;
   findings: RiskFinding[];
@@ -63,6 +68,8 @@ export function analyzeRelease(snapshot: ReleaseSnapshot, now: Date): EngineResu
   // De-duplicate issues by key first, in case Jira returned one twice.
   const issues = uniqueByKey(snapshot.issues);
   const unresolved = issues.filter(isUnresolved);
+  const remediationIssues = unresolved.filter(isRemediationIssue);
+  const scoredIssues = unresolved.filter((issue) => !isRemediationIssue(issue));
 
   const findings = new Map<string, RiskFinding>();
   const addFinding = (finding: Omit<RiskFinding, 'id' | 'releaseId' | 'riskPoints' | 'severity' | 'status' | 'detectedAt'>): void => {
@@ -82,7 +89,7 @@ export function analyzeRelease(snapshot: ReleaseSnapshot, now: Date): EngineResu
     });
   };
 
-  for (const issue of unresolved) {
+  for (const issue of scoredIssues) {
     // --- Priority (one finding per issue: critical outranks high) ---------
     const priorityLevel = classifyPriority(issue.priority);
     if (priorityLevel === 'critical') {
@@ -157,6 +164,7 @@ export function analyzeRelease(snapshot: ReleaseSnapshot, now: Date): EngineResu
     analysisVersion: ANALYSIS_VERSION,
     riskScore,
     uncappedScore,
+    remediationIssueKeys: remediationIssues.map((issue) => issue.key),
     riskClassification,
     readinessStatus: deriveReadiness(riskClassification, counts, snapshot.truncated),
     findings: findingList,
@@ -237,6 +245,10 @@ function buildChecks(findings: ReadonlyArray<RiskFinding>): RiskCheckResult[] {
     notEvaluated('missing_release_requirement', 'No release requirements are defined for this project, so they were not checked.'),
     notEvaluated('documentation_inconsistency', 'Documentation is not compared yet, so no inconsistency is reported.'),
   ];
+}
+
+function isRemediationIssue(issue: ReleaseIssue): boolean {
+  return issue.labels.some((label) => label.toLowerCase() === REMEDIATION_LABEL);
 }
 
 function isUnresolved(issue: IssueSummary): boolean {

@@ -27,6 +27,8 @@ export type ErrorCode =
   | 'UPSTREAM_ERROR'
   | 'NO_PROJECT_CONTEXT'
   | 'STORAGE_ERROR'
+  /** The request conflicts with current state, e.g. an action was already done. */
+  | 'CONFLICT'
   | 'INTERNAL_ERROR';
 
 export interface ResolverError {
@@ -208,6 +210,12 @@ export interface ReleaseAnalysis {
   riskScore: number;
   /** Sum of points before the cap; shows how far over 100 a release is. */
   uncappedScore: number;
+  /**
+   * Keys of unresolved issues ReleaseGuard created to fix an existing finding
+   * (label "releaseguard"). They are not scored separately, because their
+   * risk is already counted on the issue they remediate.
+   */
+  remediationIssueKeys: string[];
   riskClassification: RiskClassification;
   readinessStatus: ReadinessStatus;
   findings: RiskFinding[];
@@ -241,9 +249,70 @@ export interface AnalysisHistoryEntry {
 }
 
 // ---------------------------------------------------------------------------
+// Remediation actions
+// ---------------------------------------------------------------------------
+
+/** Jira changes ReleaseGuard can make on a user's behalf, after confirmation. */
+export type RemediationActionType = 'add_comment' | 'create_remediation_issue';
+
+/** What the current user is allowed to do in this project (from Jira's "my permissions"). */
+export interface ActionPermissions {
+  addComments: boolean;
+  createIssues: boolean;
+  linkIssues: boolean;
+}
+
+/** Exactly what an action will do, shown to the user before they confirm. */
+export interface ActionPreview {
+  releaseId: string;
+  findingId: string;
+  actionType: RemediationActionType;
+  /** Issue the comment is added to, or the issue the new issue is linked to. */
+  targetIssueKey: string;
+  /** Summary of the issue to be created (create_remediation_issue only). */
+  newIssueSummary: string | null;
+  /** The comment or description text, paragraph by paragraph. */
+  paragraphs: string[];
+}
+
+export type ActionStatus = 'succeeded' | 'partially_succeeded' | 'failed';
+
+/** Record of one executed action, kept in the action history. */
+export interface ActionExecution {
+  id: string;
+  releaseId: string;
+  findingId: string;
+  actionType: RemediationActionType;
+  /** Atlassian account id of the user who confirmed the action (from the Forge context). */
+  requestedBy: string;
+  executedAt: string;
+  status: ActionStatus;
+  /** The Jira record created, verified by reading it back. */
+  result: { issueKey: string; path: string; detail: string } | null;
+  errorMessage: string | null;
+}
+
+export interface ActionAvailability {
+  permissions: ActionPermissions;
+  /** Newest first. */
+  executions: ActionExecution[];
+}
+
+// ---------------------------------------------------------------------------
 // Resolver payloads (validated on the backend with zod)
 // ---------------------------------------------------------------------------
 
 export interface ReleaseIdPayload {
   releaseId: string;
+}
+
+export interface ActionPayload {
+  releaseId: string;
+  findingId: string;
+  actionType: RemediationActionType;
+}
+
+export interface ExecuteActionPayload extends ActionPayload {
+  /** Must be literally `true`: the user confirmed the exact preview. */
+  confirmed: true;
 }

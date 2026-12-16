@@ -1,6 +1,6 @@
 import type { AnalysisHistoryEntry, ProjectSummary, ReleaseAnalysis, ReleaseDetails, ReleaseSummary } from '../shared/contracts';
 import { AppError } from '../shared/errors';
-import { analyzeRelease } from '../domain/riskEngine';
+import { analyzeRelease, type EngineResult } from '../domain/riskEngine';
 import { MAX_ISSUES_PER_ANALYSIS } from '../domain/riskRules';
 import type { JiraRepository } from '../infrastructure/jira/jiraRepository';
 import type { AnalysisHistoryRepository } from '../infrastructure/storage/analysisHistoryRepository';
@@ -20,6 +20,14 @@ export interface ReleaseServiceDeps {
   history: AnalysisHistoryRepository;
   /** Injected clock so tests are deterministic. */
   now: () => Date;
+}
+
+export interface ComputedAnalysis {
+  project: ProjectSummary;
+  release: ReleaseSummary;
+  truncated: boolean;
+  evaluatedAt: Date;
+  result: EngineResult;
 }
 
 export class ReleaseService {
@@ -56,17 +64,25 @@ export class ReleaseService {
     return {
       project,
       release,
-      issues: issues.map(({ blockedBy: _ignored, ...summary }) => summary),
+      issues: issues.map(({ blockedBy: _ignored, labels: _labels, ...summary }) => summary),
       truncated,
     };
   }
 
-  async analyzeRelease(projectId: string, releaseId: string): Promise<ReleaseAnalysis> {
+  /**
+   * Runs the risk engine on live Jira data WITHOUT recording history.
+   * Used by remediation actions to re-check that a finding still applies.
+   */
+  async computeAnalysis(projectId: string, releaseId: string): Promise<ComputedAnalysis> {
     const { project, release } = await this.loadRelease(projectId, releaseId);
     const { issues, truncated } = await this.deps.jira.searchReleaseIssues(projectId, releaseId, MAX_ISSUES_PER_ANALYSIS);
-
     const evaluatedAt = this.deps.now();
     const result = analyzeRelease({ project, release, issues, truncated }, evaluatedAt);
+    return { project, release, truncated, evaluatedAt, result };
+  }
+
+  async analyzeRelease(projectId: string, releaseId: string): Promise<ReleaseAnalysis> {
+    const { project, release, truncated, evaluatedAt, result } = await this.computeAnalysis(projectId, releaseId);
     const warnings: string[] = [];
     if (truncated) {
       warnings.push(`This release has more than ${MAX_ISSUES_PER_ANALYSIS} issues. Only the first ${MAX_ISSUES_PER_ANALYSIS} were analysed.`);
@@ -109,6 +125,11 @@ export class ReleaseService {
       previous,
       warnings,
     };
+  }
+
+  /** Project and release metadata, after checking the release belongs to the project. */
+  getReleaseMeta(projectId: string, releaseId: string): Promise<{ project: ProjectSummary; release: ReleaseSummary }> {
+    return this.loadRelease(projectId, releaseId);
   }
 
   async getAnalysisHistory(projectId: string, releaseId: string): Promise<AnalysisHistoryEntry[]> {

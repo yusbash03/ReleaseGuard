@@ -25,3 +25,15 @@ export function getProjectIdFromContext(context: ForgeContextLike): string {
 export function getEnvironmentType(context: ForgeContextLike): string {
   return typeof context.environmentType === 'string' ? context.environmentType : 'UNKNOWN';
 }
+
+/**
+ * The Atlassian account id of the user who made this request. Supplied by
+ * Forge, so it cannot be spoofed by the browser.
+ */
+export function getAccountIdFromContext(context: ForgeContextLike): string {
+  const accountId = context.accountId;
+  if (typeof accountId === 'string' && /^[A-Za-z0-9:_-]{1,128}$/.test(accountId)) {
+    return accountId;
+  }
+  throw new AppError('PERMISSION_DENIED', 'ReleaseGuard could not identify your Atlassian account. Please log in and try again.');
+}

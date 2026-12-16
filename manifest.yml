@@ -17,7 +17,10 @@ permissions:
   scopes:
     # Read projects, versions, issues and issue links (always as the current user).
     - read:jira-work
-    # Forge Key-Value Storage, used for per-release analysis history.
+    # Add comments, create remediation issues and link issues. Only used by
+    # user-confirmed remediation actions, always as the current user.
+    - write:jira-work
+    # Forge Key-Value Storage: analysis history, action claims and action history.
     - storage:app
 app:
   runtime:

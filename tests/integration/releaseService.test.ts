@@ -2,21 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ReleaseService } from '../../src/application/releaseService';
 import { JiraClient } from '../../src/infrastructure/jira/jiraClient';
 import { JiraRepository } from '../../src/infrastructure/jira/jiraRepository';
-import { KvsAnalysisHistoryRepository, MAX_HISTORY_ENTRIES, type KeyValueStore } from '../../src/infrastructure/storage/analysisHistoryRepository';
+import { KvsAnalysisHistoryRepository, MAX_HISTORY_ENTRIES } from '../../src/infrastructure/storage/analysisHistoryRepository';
+import type { KeyValueStore } from '../../src/infrastructure/storage/keyValueStore';
+import { memoryStore } from '../fixtures/memoryStore';
 import { NOW } from '../fixtures/builders';
 import { fakeJira, jiraIssue, type FakeCall } from '../fixtures/fakeJira';
-
-/** In-memory key-value store standing in for Forge KVS. */
-function memoryStore(): KeyValueStore & { data: Map<string, unknown> } {
-  const data = new Map<string, unknown>();
-  return {
-    data,
-    get: async <T>(key: string) => data.get(key) as T | undefined,
-    set: async <T>(key: string, value: T) => {
-      data.set(key, structuredClone(value));
-    },
-  };
-}
 
 /** A small realistic Jira: project 10000 with release 10100 (and release 20200 in another project). */
 function standardJira({ path, method }: FakeCall): { status: number; body?: unknown } {
@@ -85,10 +75,10 @@ describe('ReleaseService.analyzeRelease', () => {
 
   it('still returns the analysis, with a warning, when storage fails', async () => {
     const brokenStore: KeyValueStore = {
+      ...memoryStore(),
       get: async () => {
         throw new Error('kvs down');
       },
-      set: async () => undefined,
     };
     const { service } = serviceWith(brokenStore);
     const analysis = await service.analyzeRelease('10000', '10100');

@@ -20,6 +20,8 @@ export interface BlockingLink {
 export interface ReleaseIssue extends IssueSummary {
   /** Issues that block this one, according to Jira issue links. */
   blockedBy: BlockingLink[];
+  /** Jira labels (used to recognise ReleaseGuard remediation issues). */
+  labels: string[];
 }
 
 /** Everything the risk engine needs to analyse one release. */

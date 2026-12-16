@@ -48,6 +48,13 @@ export function OverviewPage({ analysis, onNavigate }: { analysis: ReleaseAnalys
           {analysis.uncappedScore > analysis.riskScore && (
             <p className="rg-subtle">Findings add up to {analysis.uncappedScore} points; the score is capped at 100.</p>
           )}
+          {analysis.remediationIssueKeys.length > 0 && (
+            // Remediation issues carry the "releaseguard" label. Their risk is
+            // already counted on the issue they fix, so they are not scored again.
+            <p className="rg-subtle">
+              Remediation in progress (not scored separately): {analysis.remediationIssueKeys.join(', ')}
+            </p>
+          )}
         </div>
       </div>
 

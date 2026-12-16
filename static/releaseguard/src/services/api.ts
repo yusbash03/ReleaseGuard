@@ -1,5 +1,8 @@
 import { invoke, router, view } from '@forge/bridge';
 import type {
+  ActionAvailability,
+  ActionExecution,
+  ActionPreview,
   AnalysisHistoryEntry,
   ErrorCode,
   HealthResponse,
@@ -7,6 +10,7 @@ import type {
   ReleaseAnalysis,
   ReleaseDetails,
   ReleaseSummary,
+  RemediationActionType,
   ResolverResult,
 } from '../types/contracts';
 
@@ -37,7 +41,7 @@ function unwrap<T extends object>(response: T | { body: T }): T {
   return 'body' in response ? response.body : response;
 }
 
-async function call<T>(functionKey: string, payload?: Record<string, string>): Promise<T> {
+async function call<T>(functionKey: string, payload?: Record<string, string | boolean>): Promise<T> {
   let result: ResolverResult<T>;
   try {
     result = unwrap(await invoke<ResolverResult<T>>(functionKey, payload));
@@ -59,6 +63,12 @@ export const api = {
   getReleaseDetails: (releaseId: string) => call<ReleaseDetails>('getReleaseDetails', { releaseId }),
   analyzeRelease: (releaseId: string) => call<ReleaseAnalysis>('analyzeRelease', { releaseId }),
   getAnalysisHistory: (releaseId: string) => call<AnalysisHistoryEntry[]>('getAnalysisHistory', { releaseId }),
+  getActionAvailability: (releaseId: string) => call<ActionAvailability>('getActionAvailability', { releaseId }),
+  previewAction: (releaseId: string, findingId: string, actionType: RemediationActionType) =>
+    call<ActionPreview>('previewAction', { releaseId, findingId, actionType }),
+  /** Only call after the user confirmed the preview; the backend requires `confirmed: true`. */
+  executeAction: (releaseId: string, findingId: string, actionType: RemediationActionType) =>
+    call<ActionExecution>('executeAction', { releaseId, findingId, actionType, confirmed: true }),
 };
 
 /** Opens a Jira/Confluence record (relative path such as "/browse/RG-1") in a new tab. */

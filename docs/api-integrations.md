@@ -29,9 +29,31 @@ Fields requested from search: `summary, status, priority, issuetype, duedate, as
 - Due dates are compared as calendar dates in UTC.
 - Only the "Blocks" link type is treated as a dependency.
 
+### Remediation actions (writes)
+
+Scopes verified against Atlassian's published OpenAPI spec for Jira Cloud REST v3 (`swagger-v3.v3.json`).
+
+| Purpose | Endpoint | Scope |
+|---|---|---|
+| User's permissions | `GET /rest/api/3/mypermissions?projectId&permissions=ADD_COMMENTS,CREATE_ISSUES,LINK_ISSUES` (`permissions` is required) | `read:jira-work` |
+| Issue type for new work | `GET /rest/api/3/issue/createmeta/{projectId}/issuetypes` (Task, else Story, else first non-subtask) | `read:jira-work` |
+| Add comment (ADF body) | `POST /rest/api/3/issue/{key}/comment` | `write:jira-work` |
+| Verify comment | `GET /rest/api/3/issue/{key}/comment/{id}` | `read:jira-work` |
+| Create remediation issue (ADF description, label `releaseguard`, Fix version = release) | `POST /rest/api/3/issue` | `write:jira-work` |
+| Link new issue to the finding's issue ("Relates") | `POST /rest/api/3/issueLink` (returns no body) | `write:jira-work` |
+| Verify issue, Fix version and link | `GET /rest/api/3/issue/{key}?fields=summary,fixVersions,issuelinks` | `read:jira-work` |
+
+If issue creation fails with HTTP 400 while a Fix version is included (some projects hide that field on the create screen), it is retried once without it and reported as a partial success.
+
 ## Forge Key-Value Storage (implemented)
 
-`@forge/kvs`, scope `storage:app`. Key `analysis-history:{projectId}:{releaseId}` holds the last 20 analysis summaries (no Jira content).
+`@forge/kvs`, scope `storage:app`.
+
+| Key | Contents |
+|---|---|
+| `analysis-history:{projectId}:{releaseId}` | Last 20 analysis summaries (no Jira content) |
+| `action-claim:{projectId}:{releaseId}:{findingId}:{actionType}` | Duplicate-prevention claim, written with `keyPolicy: FAIL_IF_EXISTS` |
+| `action-history:{projectId}:{releaseId}` | Last 50 action executions |
 
 ## Confluence (not implemented)
 

@@ -82,6 +82,7 @@ export function toReleaseIssue(issue: JiraIssue): ReleaseIssue {
     assignee: fields.assignee ? { accountId: fields.assignee.accountId, displayName: fields.assignee.displayName } : null,
     path: issuePath(issue.key),
     blockedBy,
+    labels: fields.labels ?? [],
   };
 }
 
@@ -98,7 +99,7 @@ export function enrichBlockers(issues: ReleaseIssue[]): ReleaseIssue[] {
       if (!full) {
         return link;
       }
-      const { blockedBy: _ignored, ...summary } = full;
+      const { blockedBy: _ignored, labels: _labels, ...summary } = full;
       return { ...link, blocker: summary };
     }),
   }));

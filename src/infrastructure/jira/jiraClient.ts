@@ -64,7 +64,17 @@ export class JiraClient {
     return this.send(route, schema, { method: 'POST', body: JSON.stringify(body) });
   }
 
-  private async send<T>(route: Route, schema: z.ZodType<T>, init: { method: string; body?: string }): Promise<T> {
+  /**
+   * POST to an endpoint that returns no useful body (e.g. creating an issue
+   * link returns 201 with an empty body). Resolves once Jira reports success.
+   */
+  async postNoContent(route: Route, body: unknown): Promise<void> {
+    await this.send(route, null, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  private async send<T>(route: Route, schema: z.ZodType<T>, init: { method: string; body?: string }): Promise<T>;
+  private async send(route: Route, schema: null, init: { method: string; body?: string }): Promise<void>;
+  private async send<T>(route: Route, schema: z.ZodType<T> | null, init: { method: string; body?: string }): Promise<T | void> {
     const requestInit = {
       ...init,
       headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
@@ -90,6 +100,10 @@ export class JiraClient {
       if (!response.ok) {
         logger.warn('jira.request.failed', { method: init.method, status: response.status });
         throw toAppError(response.status);
+      }
+
+      if (schema === null) {
+        return;
       }
 
       let body: unknown;
@@ -122,14 +136,15 @@ export class JiraClient {
 
 /** Maps an HTTP status to a safe, user-facing AppError. */
 export function toAppError(status: number): AppError {
+  const options = { httpStatus: status };
   if (status === 401 || status === 403) {
-    return new AppError('PERMISSION_DENIED', 'You do not have permission to view this Jira data.');
+    return new AppError('PERMISSION_DENIED', 'You do not have permission to access this Jira data.', options);
   }
   if (status === 404) {
-    return new AppError('NOT_FOUND', 'The requested Jira item was not found, or you do not have access to it.');
+    return new AppError('NOT_FOUND', 'The requested Jira item was not found, or you do not have access to it.', options);
   }
   if (status === 429) {
-    return new AppError('RATE_LIMITED', 'Jira is rate-limiting requests. Please wait a minute and try again.');
+    return new AppError('RATE_LIMITED', 'Jira is rate-limiting requests. Please wait a minute and try again.', options);
   }
-  return new AppError('UPSTREAM_ERROR', `Jira returned an error (HTTP ${status}). Please try again.`);
+  return new AppError('UPSTREAM_ERROR', `Jira returned an error (HTTP ${status}). Please try again.`, options);
 }

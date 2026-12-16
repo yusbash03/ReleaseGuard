@@ -110,6 +110,28 @@ describe('risk engine: no double counting', () => {
     expect(result.findings[0]?.relatedEvidence.map((e) => e.externalId)).toEqual(['RG-50', 'RG-51', 'RG-52']);
   });
 
+  it('does not score a ReleaseGuard remediation issue as a separate risk', () => {
+    // RG-7 was created by ReleaseGuard to fix RG-1; Jira gave it the project's
+    // default priority (Critical on some sites). Only RG-1 should score.
+    const result = analyzeRelease(
+      snapshot([
+        releaseIssue({ key: 'RG-1', priority: 'Highest' }),
+        releaseIssue({ key: 'RG-7', priority: 'Critical', labels: ['releaseguard'], dueDate: '2026-12-01' }),
+      ]),
+      NOW
+    );
+    expect(result.riskScore).toBe(25);
+    expect(result.findings.map((f) => f.id)).toEqual(['critical_unresolved_issue:RG-1']);
+    expect(result.remediationIssueKeys).toEqual(['RG-7']);
+    expect(result.counts).toMatchObject({ evaluatedIssues: 2, unresolvedIssues: 2 });
+  });
+
+  it('still scores issues that merely have other labels', () => {
+    const result = analyzeRelease(snapshot([releaseIssue({ key: 'RG-1', priority: 'Highest', labels: ['backend', 'releaseguard-demo'] })]), NOW);
+    expect(result.riskScore).toBe(25);
+    expect(result.remediationIssueKeys).toEqual([]);
+  });
+
   it('counts an issue returned twice by Jira only once', () => {
     const issue = releaseIssue({ key: 'RG-1', priority: 'Highest' });
     const result = analyzeRelease(snapshot([issue, { ...issue }]), NOW);

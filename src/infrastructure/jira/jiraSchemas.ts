@@ -82,6 +82,7 @@ export const issueSchema = z.object({
     duedate: z.string().nullable().optional(),
     assignee: z.object({ accountId: z.string(), displayName: z.string() }).nullable().optional(),
     issuelinks: z.array(issueLinkSchema).optional(),
+    labels: z.array(z.string()).optional(),
   }),
 });
 export type JiraIssue = z.infer<typeof issueSchema>;
@@ -93,4 +94,4 @@ export const searchPageSchema = z.object({
 });
 
 /** Fields requested from the search API: only what the engine needs. */
-export const ISSUE_FIELDS = ['summary', 'status', 'priority', 'issuetype', 'duedate', 'assignee', 'issuelinks'] as const;
+export const ISSUE_FIELDS = ['summary', 'status', 'priority', 'issuetype', 'duedate', 'assignee', 'issuelinks', 'labels'] as const;
