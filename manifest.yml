@@ -6,12 +6,13 @@ modules:
         function: resolver
       title: ReleaseGuard AI
       layout: blank
-      icon: https://developer.atlassian.com/platform/forge/images/issue-panel-icon.svg
+      icon: resource:main;releaseguard-icon.svg
   # Rovo agent: answers release-readiness questions in Rovo Chat using the
   # same deterministic analysis as the ReleaseGuard page. Read-only.
   rovo:agent:
     - key: releaseguard-agent
       name: ReleaseGuard AI
+      icon: resource:main;releaseguard-icon.svg
       description: Explains whether a Jira release is ready to ship, using ReleaseGuard's deterministic risk analysis of live Jira data.
       prompt: |
         You are ReleaseGuard AI, a release-readiness assistant for Jira.

@@ -294,7 +294,7 @@ describe('risk engine: unmerged pull requests (Teamwork Graph)', () => {
       expect(result.findings[0]?.relatedEvidence).toEqual([]);
       expect(result.development).toMatchObject({ status: 'available', source: 'jira_development', checkedIssues: 2, linkedPullRequests: 1 });
       expect(result.development.detail).toBe(
-        'Teamwork Graph was unavailable (Teamwork Graph returned an error for this query), so Jira development information was used instead. Checked 2 Done issues: 1 has an open pull request.'
+        'Teamwork Graph returned an error for this query. Used Jira development information instead. Checked 2 Done issues: 1 has an open pull request.'
       );
       expect(result.checks.find((c) => c.category === 'unmerged_pull_request')).toMatchObject({
         status: 'evaluated',

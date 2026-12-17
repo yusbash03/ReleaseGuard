@@ -312,7 +312,7 @@ function summarizeDevelopment(development: DevelopmentInfo): DevelopmentSummary 
       status: 'available',
       source: 'jira_development',
       detail:
-        `Teamwork Graph was unavailable (${development.teamworkGraphReason.replace(/\.$/, '')}), so Jira development information was used instead. ` +
+        `${development.teamworkGraphReason} Used Jira development information instead. ` +
         `Checked ${scope} ${issues}: ${count} ${count === 1 ? 'has' : 'have'} an open pull request.`,
       checkedIssues: development.checkedIssueCount,
       linkedPullRequests: count,

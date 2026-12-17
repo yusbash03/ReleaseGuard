@@ -60,7 +60,7 @@ No issue summaries, descriptions, user display names, emails or Confluence conte
 
 ## Logging
 
-`src/infrastructure/logging/logger.ts` writes one JSON object per line. Only event names, error codes, HTTP statuses, counts, durations and numeric Jira ids are logged. Never log issue content, user details, tokens or raw API responses.
+`src/infrastructure/logging/logger.ts` writes one JSON object per line. Only event names, error codes, HTTP statuses, counts, durations, numeric Jira ids and, for Teamwork Graph errors, the platform's error classification and field path (e.g. `NullValueInNonNullableField`, `i0/edges/0/node`) are logged. Never log issue content, user details, tokens or raw API responses.
 
 ## Error handling
 

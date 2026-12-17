@@ -110,7 +110,7 @@ Verified against the current docs (Teamwork Graph API, curated queries, scopes, 
 
 ### Jira development information (fallback)
 
-When Teamwork Graph is unavailable for any reason, ReleaseGuard asks Jira directly, using the documented JQL **Development** field (listed in Atlassian's JQL fields reference):
+When Teamwork Graph is unavailable for any reason, **or returns no pull requests at all** (which can also mean an admin withheld its access, since Teamwork Graph then returns empty results rather than an error), ReleaseGuard asks Jira directly, using the documented JQL **Development** field (listed in Atlassian's JQL fields reference):
 
 ```
 issue in (<Done issue ids>) AND development[pullrequests].open > 0
@@ -120,6 +120,7 @@ issue in (<Done issue ids>) AND development[pullrequests].open > 0
 - Ids are validated numeric Jira ids; at most 100 per analysis, one request.
 - It only says which issues have an open pull request, with no titles or links. Findings then say "Jira's development information shows an open pull request" and point to the issue's Development panel; the UI states which source was used and why Teamwork Graph was not.
 - Verified on the dev site: returns RD-6 (Done, open pull request in `yusbash03/releaseguard-demo`).
+- If Teamwork Graph returned nothing and Jira finds open pull requests, Jira's answer is used and the UI says why; if Jira finds none too (or fails), the Teamwork Graph result stands.
 - If both sources fail, the check is not evaluated and both reasons are shown.
 
 Behaviour and limitations:

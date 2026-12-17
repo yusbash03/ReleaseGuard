@@ -42,16 +42,31 @@ export interface DevelopmentRepository {
   getLinkedPullRequests(issues: ReadonlyArray<{ id: string }>): Promise<DevelopmentInfo>;
 }
 
+export const EMPTY_TEAMWORK_GRAPH_REASON =
+  'Teamwork Graph returned no pull requests, which can also mean its access is restricted.';
+
 /**
- * Tries Teamwork Graph first; if it is unavailable for any reason, asks the
- * fallback (Jira development information) instead. If both fail, the reasons
- * are combined so the UI can explain what happened.
+ * Tries Teamwork Graph first, and asks the fallback (Jira development
+ * information) when:
+ *   - Teamwork Graph is unavailable for any reason, or
+ *   - Teamwork Graph returned NO pull requests at all. Teamwork Graph returns
+ *     empty results, not an error, when an admin has withheld a scope, so
+ *     "none" cannot be trusted on its own. If Jira does see open pull
+ *     requests, its answer is used; otherwise the Teamwork Graph result stands.
+ * If both fail, the reasons are combined so the UI can explain what happened.
  */
 export function withFallback(primary: DevelopmentRepository, fallback: DevelopmentRepository): DevelopmentRepository {
   return {
     async getLinkedPullRequests(issues) {
       const first = await primary.getLinkedPullRequests(issues);
       if (first.status === 'available') {
+        if (!isEmptyTeamworkGraphResult(first)) {
+          return first;
+        }
+        const check = await fallback.getLinkedPullRequests(issues);
+        if (check.status === 'available' && check.source === 'jira_development' && check.issueIdsWithOpenPullRequests.length > 0) {
+          return { ...check, teamworkGraphReason: EMPTY_TEAMWORK_GRAPH_REASON };
+        }
         return first;
       }
       const second = await fallback.getLinkedPullRequests(issues);
@@ -61,6 +76,15 @@ export function withFallback(primary: DevelopmentRepository, fallback: Developme
       return { status: 'unavailable', reason: `${first.reason} Jira development information was also unavailable: ${second.reason}` };
     },
   };
+}
+
+function isEmptyTeamworkGraphResult(info: DevelopmentInfo): boolean {
+  return (
+    info.status === 'available' &&
+    info.source === 'teamwork_graph' &&
+    info.checkedIssueCount > 0 &&
+    Object.values(info.pullRequestsByIssueId).every((pullRequests) => pullRequests.length === 0)
+  );
 }
 
 /** Used when development data cannot be read at all, e.g. no site id in the context. */
@@ -221,46 +245,44 @@ export const PULL_REQUEST_ACCESS_REASON =
   'In Atlassian Administration, open Connected apps → ReleaseGuard AI → Permissions and make sure ' +
   'pull request access (read:graph:pull-request:external) is turned on.';
 
-/** A linked object that Teamwork Graph returned as null, i.e. could not be read by this app. */
-function isBlockedNodeError(error: unknown): boolean {
-  const parsed = z
-    .object({ message: z.string().optional(), extensions: z.object({ classification: z.string().optional() }).optional() })
-    .safeParse(error);
-  return (
-    parsed.success &&
-    parsed.data.extensions?.classification === 'NullValueInNonNullableField' &&
-    /\/edges\[\d+\]\/node/.test(parsed.data.message ?? '')
-  );
+const graphQlErrorSchema = z.object({
+  message: z.string().optional(),
+  path: z.array(z.union([z.string(), z.number()])).optional(),
+  extensions: z.object({ classification: z.string().optional() }).optional(),
+});
+
+/** The GraphQL error path as text, e.g. "i0/edges/0/node", or "" if absent. */
+function errorPath(error: z.infer<typeof graphQlErrorSchema>): string {
+  return (error.path ?? []).join('/');
 }
 
 /**
- * Diagnostic summary of a GraphQL error for the logs: the platform's error
- * classification and a truncated message. These come from the Teamwork Graph
- * gateway (e.g. "Field not found", "Missing scope"), not from Jira content.
+ * A linked object that Teamwork Graph returned as null, i.e. could not be
+ * read by this app. Detected from the error classification and its path
+ * (or, if the gateway omits `path`, the path quoted in its message).
  */
-function describeGraphQlError(error: unknown): Record<string, string | number> {
-  const parsed = z
-    .object({
-      message: z.string().optional(),
-      extensions: z
-        .object({
-          classification: z.string().optional(),
-          errorType: z.string().optional(),
-          statusCode: z.number().optional(),
-        })
-        .partial()
-        .optional(),
-    })
-    .safeParse(error);
+function isBlockedNodeError(error: unknown): boolean {
+  const parsed = graphQlErrorSchema.safeParse(error);
+  if (!parsed.success || parsed.data.extensions?.classification !== 'NullValueInNonNullableField') {
+    return false;
+  }
+  return /edges\/\d+\/node$/.test(errorPath(parsed.data)) || /\/edges\[\d+\]\/node/.test(parsed.data.message ?? '');
+}
+
+/**
+ * Diagnostic summary of a GraphQL error for the logs. Follows the logging
+ * privacy rule: only the platform's error classification and the field path
+ * (aliases, field names and numeric positions); never the free-text message.
+ */
+function describeGraphQlError(error: unknown): Record<string, string> {
+  const parsed = graphQlErrorSchema.safeParse(error);
   if (!parsed.success) {
     return {};
   }
-  const { message, extensions } = parsed.data;
-  const details: Record<string, string | number> = {};
-  if (message) details.message = message.slice(0, 300);
-  if (extensions?.classification) details.classification = extensions.classification;
-  if (extensions?.errorType) details.errorType = extensions.errorType;
-  if (extensions?.statusCode !== undefined) details.statusCode = extensions.statusCode;
+  const details: Record<string, string> = {};
+  if (parsed.data.extensions?.classification) details.classification = parsed.data.extensions.classification;
+  const path = errorPath(parsed.data);
+  if (path) details.path = path;
   return details;
 }
 

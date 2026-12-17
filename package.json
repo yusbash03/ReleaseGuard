@@ -1,6 +1,6 @@
 {
   "name": "releaseguard-ai",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "ReleaseGuard AI: evidence-backed release intelligence for Jira (Atlassian Forge app).",
   "private": true,
   "license": "UNLICENSED",

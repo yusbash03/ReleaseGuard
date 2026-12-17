@@ -2,7 +2,7 @@ import type { HealthResponse } from '../shared/contracts';
 import { getEnvironmentType, type ForgeContextLike } from './context';
 
 export const APPLICATION_NAME = 'ReleaseGuard AI';
-export const APPLICATION_VERSION = '0.2.0';
+export const APPLICATION_VERSION = '1.0.0';
 
 /** `getHealth`: lets the frontend confirm it can reach the backend. No API calls. */
 export function getHealth(context: ForgeContextLike): HealthResponse {

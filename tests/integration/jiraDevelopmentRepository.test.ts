@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DevelopmentInfo } from '../../src/domain/model';
 import { JiraClient } from '../../src/infrastructure/jira/jiraClient';
 import { JiraDevelopmentRepository } from '../../src/infrastructure/jira/jiraDevelopmentRepository';
-import { withFallback, type DevelopmentRepository } from '../../src/infrastructure/teamworkGraph/developmentRepository';
+import { EMPTY_TEAMWORK_GRAPH_REASON, withFallback, type DevelopmentRepository } from '../../src/infrastructure/teamworkGraph/developmentRepository';
 import { fakeJira, type FakeCall } from '../fixtures/fakeJira';
 
 function repoWith(handler: (call: FakeCall) => { status: number; body?: unknown }) {
@@ -59,7 +59,13 @@ describe('withFallback', () => {
     };
     return repo;
   };
-  const twgOk: DevelopmentInfo = { status: 'available', source: 'teamwork_graph', pullRequestsByIssueId: {}, checkedIssueCount: 1, truncated: false };
+  const twgOk: DevelopmentInfo = {
+    status: 'available',
+    source: 'teamwork_graph',
+    pullRequestsByIssueId: { '1': [{ id: 'pr', displayId: '3', title: 'Fix', status: 'OPEN', url: null }] },
+    checkedIssueCount: 1,
+    truncated: false,
+  };
   const jiraOk: DevelopmentInfo = { status: 'available', source: 'jira_development', issueIdsWithOpenPullRequests: ['1'], checkedIssueCount: 1, truncated: false, teamworkGraphReason: '' };
 
   it('uses Teamwork Graph when it works, without calling the fallback', async () => {
@@ -72,6 +78,32 @@ describe('withFallback', () => {
   it('falls back to Jira and records why Teamwork Graph was not used', async () => {
     const result = await withFallback(fixed({ status: 'unavailable', reason: 'TWG down.' }), fixed(jiraOk)).getLinkedPullRequests([{ id: '1' }]);
     expect(result).toEqual({ ...jiraOk, teamworkGraphReason: 'TWG down.' });
+  });
+
+  describe('when Teamwork Graph returns no pull requests (possibly restricted access)', () => {
+    const twgEmpty: DevelopmentInfo = { status: 'available', source: 'teamwork_graph', pullRequestsByIssueId: {}, checkedIssueCount: 1, truncated: false };
+
+    it('uses Jira if Jira sees open pull requests, explaining why', async () => {
+      const result = await withFallback(fixed(twgEmpty), fixed(jiraOk)).getLinkedPullRequests([{ id: '1' }]);
+      expect(result).toEqual({ ...jiraOk, teamworkGraphReason: EMPTY_TEAMWORK_GRAPH_REASON });
+    });
+
+    it('keeps the Teamwork Graph result if Jira sees none either, or fails', async () => {
+      const jiraNone: DevelopmentInfo = { ...jiraOk, issueIdsWithOpenPullRequests: [] } as DevelopmentInfo;
+      expect(await withFallback(fixed(twgEmpty), fixed(jiraNone)).getLinkedPullRequests([{ id: '1' }])).toBe(twgEmpty);
+      expect(await withFallback(fixed(twgEmpty), fixed({ status: 'unavailable', reason: 'x' })).getLinkedPullRequests([{ id: '1' }])).toBe(twgEmpty);
+    });
+
+    it('does not ask Jira when Teamwork Graph found pull requests, or checked no issues', async () => {
+      const fallback = fixed(jiraOk);
+      const withPrs: DevelopmentInfo = {
+        ...twgEmpty,
+        pullRequestsByIssueId: { '1': [{ id: 'p', displayId: '1', title: 't', status: 'MERGED', url: null }] },
+      } as DevelopmentInfo;
+      await withFallback(fixed(withPrs), fallback).getLinkedPullRequests([{ id: '1' }]);
+      await withFallback(fixed({ ...twgEmpty, checkedIssueCount: 0 } as DevelopmentInfo), fallback).getLinkedPullRequests([]);
+      expect(fallback.calls).toBe(0);
+    });
   });
 
   it('combines both reasons when both sources fail', async () => {

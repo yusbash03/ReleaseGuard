@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MAX_DEVELOPMENT_ISSUES } from '../../src/domain/riskRules';
 import { getCloudIdFromContext } from '../../src/resolvers/context';
 import {
@@ -164,6 +164,22 @@ describe('TeamworkGraphDevelopmentRepository', () => {
         })
       );
       expect(await repo.getLinkedPullRequests(issues(1))).toEqual({ status: 'unavailable', reason: PULL_REQUEST_ACCESS_REASON });
+    });
+
+    it('detects a blocked node from the GraphQL error path, and logs only classification and path', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { repo } = graph(() =>
+        json({
+          data: null,
+          errors: [{ message: 'Secret-ish free text about RD-6', path: ['i0', 'edges', 0, 'node'], extensions: { classification: 'NullValueInNonNullableField' } }],
+        })
+      );
+      expect(await repo.getLinkedPullRequests(issues(1))).toEqual({ status: 'unavailable', reason: PULL_REQUEST_ACCESS_REASON });
+      const logged = warn.mock.calls.map((args) => String(args[0])).join('\n');
+      expect(logged).toContain('"classification":"NullValueInNonNullableField"');
+      expect(logged).toContain('"path":"i0/edges/0/node"');
+      expect(logged).not.toContain('free text');
+      warn.mockRestore();
     });
 
     it('an unexpected response shape', async () => {
