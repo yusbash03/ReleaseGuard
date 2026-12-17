@@ -65,11 +65,16 @@ export function OverviewPage({ analysis, onNavigate }: { analysis: ReleaseAnalys
         <Metric label="High findings" value={analysis.counts.highFindings} />
         <Metric label="Other findings" value={analysis.counts.otherFindings} />
         <Metric label="Open dependencies" value={analysis.dependencies.unresolvedCount} />
-        {analysis.development.status === 'available' && <Metric label="Linked pull requests" value={analysis.development.linkedPullRequests} />}
+        {analysis.development.status === 'available' && (
+          <Metric
+            label={analysis.development.source === 'jira_development' ? 'Done issues with open PRs' : 'Linked pull requests'}
+            value={analysis.development.linkedPullRequests}
+          />
+        )}
       </div>
       {/* Where pull request data came from, or why it was unavailable (Teamwork Graph is optional). */}
       <p className="rg-subtle">
-        Pull requests (Atlassian Teamwork Graph): {analysis.development.detail}
+        Pull requests{analysis.development.source === 'teamwork_graph' ? ' (Atlassian Teamwork Graph)' : ''}: {analysis.development.detail}
       </p>
 
       <Panel

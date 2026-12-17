@@ -40,19 +40,37 @@ export interface LinkedPullRequest {
 }
 
 /**
- * Pull requests linked to release issues, or why they could not be read.
- * `available` means the query succeeded; an issue with no entry has no
- * linked pull requests that the user can see.
+ * Pull request data for release issues, from one of two sources, or why it
+ * could not be read.
+ *
+ *  - `teamwork_graph`: Atlassian Teamwork Graph, with each pull request's
+ *    title, status and link. Preferred.
+ *  - `jira_development`: fallback when Teamwork Graph fails. Jira's own
+ *    development information (JQL `development[pullrequests].open > 0`) says
+ *    which issues have at least one open pull request, without details.
+ *
+ * In both, an issue with no entry has no (open) pull requests the user can see.
  */
 export type DevelopmentInfo =
   | {
       status: 'available';
+      source: 'teamwork_graph';
       /** Keyed by Jira issue id. */
       pullRequestsByIssueId: Record<string, LinkedPullRequest[]>;
       /** Number of issues whose pull requests were requested. */
       checkedIssueCount: number;
       /** True when there were more Done issues than ReleaseGuard checks. */
       truncated: boolean;
+    }
+  | {
+      status: 'available';
+      source: 'jira_development';
+      /** Ids of checked issues that have at least one open pull request. */
+      issueIdsWithOpenPullRequests: string[];
+      checkedIssueCount: number;
+      truncated: boolean;
+      /** Why Teamwork Graph was not used. */
+      teamworkGraphReason: string;
     }
   | { status: 'unavailable'; reason: string };
 

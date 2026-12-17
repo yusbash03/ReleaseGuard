@@ -150,12 +150,28 @@ export function analyzeRelease(snapshot: ReleaseSnapshot, now: Date): EngineResu
     }
   }
 
-  // --- Unmerged pull request (needs Teamwork Graph development data) -------
+  // --- Unmerged pull request (needs development data) ----------------------
   // A Done issue whose linked pull request is still open or a draft: Jira
   // says the work is finished, but its code has not been merged, so it may
-  // not actually ship in this release.
-  if (snapshot.development.status === 'available') {
-    const { pullRequestsByIssueId } = snapshot.development;
+  // not actually ship in this release. One finding per issue either way.
+  const development = snapshot.development;
+  if (development.status === 'available' && development.source === 'jira_development') {
+    // Fallback data: only "has an open pull request", no pull request details.
+    const withOpenPullRequests = new Set(development.issueIdsWithOpenPullRequests);
+    for (const issue of issues.filter((i) => i.statusCategory === 'done' && withOpenPullRequests.has(i.id))) {
+      addFinding({
+        category: 'unmerged_pull_request',
+        title: `${issue.key} is Done but has an unmerged pull request`,
+        description: `${issue.key} "${issue.summary}" is "${issue.status}", but Jira's development information shows an open pull request linked to it.`,
+        source: issueEvidence(issue),
+        relatedEvidence: [],
+        owner: issue.assignee,
+        recommendation: `Merge the open pull request shown in ${issue.key}'s Development panel before the release, or reopen ${issue.key} if the work is not finished.`,
+      });
+    }
+  }
+  if (development.status === 'available' && development.source === 'teamwork_graph') {
+    const { pullRequestsByIssueId } = development;
     for (const issue of issues.filter((i) => i.statusCategory === 'done')) {
       const unmerged = (pullRequestsByIssueId[issue.id] ?? []).filter((pr) => UNMERGED_PULL_REQUEST_STATUSES.includes(pr.status));
       if (unmerged.length === 0) {
@@ -269,12 +285,15 @@ function buildChecks(findings: ReadonlyArray<RiskFinding>, development: Developm
     evaluated('high_priority_unresolved_issue', 'Unresolved issues with priority High or Major.'),
     evaluated('blocked_dependency', 'Unresolved issues with a Jira "is blocked by" link to work that is not done.'),
     evaluated('overdue_task', 'Unresolved issues whose Jira due date has passed.'),
-    development.status === 'available'
-      ? evaluated(
+    development.status === 'unavailable'
+      ? notEvaluated('unmerged_pull_request', `Pull requests were not checked: ${development.reason}`)
+      : evaluated(
           'unmerged_pull_request',
-          `Done issues with a linked pull request that is open or a draft (from Atlassian Teamwork Graph).${development.truncated ? ' Only some Done issues were checked.' : ''}`
-        )
-      : notEvaluated('unmerged_pull_request', `Pull requests were not checked: ${development.reason}`),
+          (development.source === 'teamwork_graph'
+            ? 'Done issues with a linked pull request that is open or a draft (from Atlassian Teamwork Graph).'
+            : 'Done issues with an open pull request, from Jira development information (Teamwork Graph was unavailable, so pull request details are not shown).') +
+            (development.truncated ? ' Only some Done issues were checked.' : '')
+        ),
     notEvaluated('missing_required_approval', 'No approval requirement is defined for this project, so approvals were not checked.'),
     notEvaluated('missing_release_requirement', 'No release requirements are defined for this project, so they were not checked.'),
     notEvaluated('documentation_inconsistency', 'Documentation is not compared yet, so no inconsistency is reported.'),
@@ -283,10 +302,23 @@ function buildChecks(findings: ReadonlyArray<RiskFinding>, development: Developm
 
 function summarizeDevelopment(development: DevelopmentInfo): DevelopmentSummary {
   if (development.status === 'unavailable') {
-    return { status: 'unavailable', detail: development.reason, checkedIssues: 0, linkedPullRequests: 0 };
+    return { status: 'unavailable', source: null, detail: development.reason, checkedIssues: 0, linkedPullRequests: 0 };
+  }
+  const issues = development.checkedIssueCount === 1 ? 'Done issue' : 'Done issues';
+  if (development.source === 'jira_development') {
+    const count = development.issueIdsWithOpenPullRequests.length;
+    const scope = development.truncated ? `the first ${development.checkedIssueCount}` : String(development.checkedIssueCount);
+    return {
+      status: 'available',
+      source: 'jira_development',
+      detail:
+        `Teamwork Graph was unavailable (${development.teamworkGraphReason.replace(/\.$/, '')}), so Jira development information was used instead. ` +
+        `Checked ${scope} ${issues}: ${count} ${count === 1 ? 'has' : 'have'} an open pull request.`,
+      checkedIssues: development.checkedIssueCount,
+      linkedPullRequests: count,
+    };
   }
   const linkedPullRequests = Object.values(development.pullRequestsByIssueId).reduce((sum, prs) => sum + prs.length, 0);
-  const issues = development.checkedIssueCount === 1 ? 'Done issue' : 'Done issues';
   const checked = development.truncated
     ? `Checked the first ${development.checkedIssueCount} ${issues} for linked pull requests.`
     : `Checked ${development.checkedIssueCount} ${issues} for linked pull requests.`;
@@ -298,6 +330,7 @@ function summarizeDevelopment(development: DevelopmentInfo): DevelopmentSummary 
       : '';
   return {
     status: 'available',
+    source: 'teamwork_graph',
     detail: checked + caveat,
     checkedIssues: development.checkedIssueCount,
     linkedPullRequests,

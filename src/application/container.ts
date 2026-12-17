@@ -6,9 +6,11 @@ import { JiraRepository } from '../infrastructure/jira/jiraRepository';
 import { ActionRepository } from '../infrastructure/storage/actionRepository';
 import { KvsAnalysisHistoryRepository } from '../infrastructure/storage/analysisHistoryRepository';
 import { forgeKeyValueStore } from '../infrastructure/storage/keyValueStore';
+import { JiraDevelopmentRepository } from '../infrastructure/jira/jiraDevelopmentRepository';
 import {
   TeamworkGraphDevelopmentRepository,
   unavailableDevelopment,
+  withFallback,
   type DevelopmentRepository,
 } from '../infrastructure/teamworkGraph/developmentRepository';
 import { ActionService } from './actionService';
@@ -34,22 +36,23 @@ function createJiraClient(): JiraClient {
  * from the trusted Forge context; without it, the pull request check is
  * reported as not evaluated.
  */
-function createDevelopmentRepository(cloudId: string | null): DevelopmentRepository {
-  if (!cloudId) {
-    return unavailableDevelopment('The Jira site id was not available, so Teamwork Graph could not be queried.');
-  }
+function createDevelopmentRepository(cloudId: string | null, jiraClient: JiraClient): DevelopmentRepository {
   // asUser(): Teamwork Graph only returns objects the current user can see.
-  return new TeamworkGraphDevelopmentRepository(
-    (query, variables, operationName) => asUser().requestTeamworkGraph(query, variables, operationName),
-    cloudId
-  );
+  const teamworkGraph = cloudId
+    ? new TeamworkGraphDevelopmentRepository(
+        (query, variables, operationName) => asUser().requestTeamworkGraph(query, variables, operationName),
+        cloudId
+      )
+    : unavailableDevelopment('The Jira site id was not available, so Teamwork Graph could not be queried.');
+  // Fallback: Jira's own development information (less detail, same source data).
+  return withFallback(teamworkGraph, new JiraDevelopmentRepository(jiraClient));
 }
 
 export function createReleaseService(cloudId: string | null, jiraClient: JiraClient = createJiraClient()): ReleaseService {
   return new ReleaseService({
     jira: new JiraRepository(jiraClient),
     history: new KvsAnalysisHistoryRepository(forgeKeyValueStore),
-    development: createDevelopmentRepository(cloudId),
+    development: createDevelopmentRepository(cloudId, jiraClient),
     now: () => new Date(),
   });
 }

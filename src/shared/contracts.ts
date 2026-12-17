@@ -249,11 +249,19 @@ export interface ReleaseAnalysis {
  */
 export interface DevelopmentSummary {
   status: 'available' | 'unavailable';
+  /**
+   * Where the data came from: Teamwork Graph (pull request details), or the
+   * Jira development information fallback (only "has an open pull request").
+   */
+  source: 'teamwork_graph' | 'jira_development' | null;
   /** Plain-language explanation, e.g. why the data was unavailable. */
   detail: string;
   /** Done issues whose linked pull requests were checked. */
   checkedIssues: number;
-  /** Pull requests found linked to those issues. */
+  /**
+   * Teamwork Graph: pull requests found linked to those issues.
+   * Jira fallback: issues with at least one open pull request.
+   */
   linkedPullRequests: number;
 }
 

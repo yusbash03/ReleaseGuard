@@ -42,6 +42,27 @@ export interface DevelopmentRepository {
   getLinkedPullRequests(issues: ReadonlyArray<{ id: string }>): Promise<DevelopmentInfo>;
 }
 
+/**
+ * Tries Teamwork Graph first; if it is unavailable for any reason, asks the
+ * fallback (Jira development information) instead. If both fail, the reasons
+ * are combined so the UI can explain what happened.
+ */
+export function withFallback(primary: DevelopmentRepository, fallback: DevelopmentRepository): DevelopmentRepository {
+  return {
+    async getLinkedPullRequests(issues) {
+      const first = await primary.getLinkedPullRequests(issues);
+      if (first.status === 'available') {
+        return first;
+      }
+      const second = await fallback.getLinkedPullRequests(issues);
+      if (second.status === 'available') {
+        return second.source === 'jira_development' ? { ...second, teamworkGraphReason: first.reason } : second;
+      }
+      return { status: 'unavailable', reason: `${first.reason} Jira development information was also unavailable: ${second.reason}` };
+    },
+  };
+}
+
 /** Used when development data cannot be read at all, e.g. no site id in the context. */
 export function unavailableDevelopment(reason: string): DevelopmentRepository {
   return { getLinkedPullRequests: async () => ({ status: 'unavailable', reason }) };
@@ -101,6 +122,7 @@ export class TeamworkGraphDevelopmentRepository implements DevelopmentRepository
 
     return {
       status: 'available',
+      source: 'teamwork_graph',
       pullRequestsByIssueId,
       checkedIssueCount: checked.length,
       truncated: valid.length > checked.length,

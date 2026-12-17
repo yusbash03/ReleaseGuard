@@ -147,6 +147,7 @@ describe('ReleaseService with Teamwork Graph development data', () => {
           const [doneIssue] = issues;
           return {
             status: 'available',
+            source: 'teamwork_graph',
             checkedIssueCount: issues.length,
             truncated: false,
             pullRequestsByIssueId: doneIssue

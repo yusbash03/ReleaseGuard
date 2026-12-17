@@ -91,7 +91,7 @@ Verified against the [`rovo:mcp`](https://developer.atlassian.com/platform/forge
 - Consumers: custom agents in Rovo Studio, and (Preview) third-party MCP clients at `https://mcp.atlassian.com/forge/<app id>`, which a site or org admin must enable. See [setup.md](setup.md#using-the-mcp-tools).
 - No new scopes.
 
-## Teamwork Graph (implemented; real pull request data not yet verified)
+## Teamwork Graph (implemented; blocked on the dev site, Jira fallback in use)
 
 Used for one check: **a Done issue whose linked pull request is still open or a draft** (`unmerged_pull_request`, high, 15 points). Jira says the work is finished, but its code is not merged, so it may not ship.
 
@@ -105,6 +105,22 @@ Verified against the current docs (Teamwork Graph API, curated queries, scopes, 
 | Issues checked | Only the release's Done issues, at most 100 per analysis (`MAX_DEVELOPMENT_ISSUES`). |
 | Unmerged statuses | `OPEN`, `DRAFT` (`ExternalPullRequestStatus`). `MERGED`, `DECLINED` and `UNKNOWN` raise nothing. |
 | Scopes | `read:graph:issue:jira`, `read:graph:pull-request:external` |
+
+**Status on the dev site (2026-12-17):** the call is authorised and the query is valid, and Teamwork Graph finds the RD-6 → pull request relationship. But it returns the pull request node as `null` (`NullValueInNonNullableField` at `/i0/edges[0]/node`, "the code involved in retrieving data has wrongly returned a null value"). This persisted with both scopes enabled under Connected apps → Permissions and with a public GitHub repository. It appears to be a Teamwork Graph (Preview) platform issue; the app reports it with an explanation and uses the Jira fallback below.
+
+### Jira development information (fallback)
+
+When Teamwork Graph is unavailable for any reason, ReleaseGuard asks Jira directly, using the documented JQL **Development** field (listed in Atlassian's JQL fields reference):
+
+```
+issue in (<Done issue ids>) AND development[pullrequests].open > 0
+```
+
+- Endpoint: `POST /rest/api/3/search/jql` with `asUser()`; scope `read:jira-work` (no new scope).
+- Ids are validated numeric Jira ids; at most 100 per analysis, one request.
+- It only says which issues have an open pull request, with no titles or links. Findings then say "Jira's development information shows an open pull request" and point to the issue's Development panel; the UI states which source was used and why Teamwork Graph was not.
+- Verified on the dev site: returns RD-6 (Done, open pull request in `yusbash03/releaseguard-demo`).
+- If both sources fail, the check is not evaluated and both reasons are shown.
 
 Behaviour and limitations:
 - **Optional.** Any failure (no site id, HTTP error, GraphQL `errors`, unexpected shape, network) makes the check **not evaluated** with the reason; the rest of the analysis is unchanged. Partial results are never used.

@@ -67,6 +67,7 @@ describe('TeamworkGraphDevelopmentRepository', () => {
     expect(calls[0]?.query).toContain('... on ExternalPullRequest { id displayId title status url }');
     expect(result).toEqual({
       status: 'available',
+      source: 'teamwork_graph',
       checkedIssueCount: 3,
       truncated: false,
       pullRequestsByIssueId: {
@@ -106,7 +107,7 @@ describe('TeamworkGraphDevelopmentRepository', () => {
       })
     );
     const result = await repo.getLinkedPullRequests(issues(1));
-    expect(result.status === 'available' && result.pullRequestsByIssueId['1000']).toEqual([
+    expect(result.status === 'available' && result.source === 'teamwork_graph' && result.pullRequestsByIssueId['1000']).toEqual([
       { id: 'a', displayId: null, title: 'x', status: 'OPEN', url: null },
       { id: 'b', displayId: null, title: 'Untitled pull request', status: 'UNKNOWN', url: null },
       { id: 'c', displayId: null, title: 'Untitled pull request', status: 'UNKNOWN', url: null },

@@ -75,7 +75,13 @@ export interface AgentReleaseRisk {
   notEvaluatedChecks: string[];
   dependencies: { unresolvedBlockingLinks: number; longestBlockingChain: string[] };
   /** Whether linked pull requests (Teamwork Graph) were checked, and why not if not. */
-  pullRequestCheck: { status: 'available' | 'unavailable'; detail: string; linkedPullRequests: number };
+  pullRequestCheck: {
+    status: 'available' | 'unavailable';
+    /** teamwork_graph: with pull request links; jira_development: fallback, only "has an open pull request". */
+    source: 'teamwork_graph' | 'jira_development' | null;
+    detail: string;
+    linkedPullRequests: number;
+  };
   /** Issues created by ReleaseGuard to fix a finding; not scored separately. */
   remediationInProgress: string[];
   /** True when the release had more issues than ReleaseGuard analyses. */
@@ -158,6 +164,7 @@ export class ReleaseAssistantService {
       },
       pullRequestCheck: {
         status: result.development.status,
+        source: result.development.source,
         detail: result.development.detail,
         linkedPullRequests: result.development.linkedPullRequests,
       },

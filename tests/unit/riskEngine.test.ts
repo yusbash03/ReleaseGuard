@@ -208,6 +208,7 @@ describe('risk engine: unmerged pull requests (Teamwork Graph)', () => {
   });
   const dev = (pullRequestsByIssueId: Record<string, LinkedPullRequest[]>, checkedIssueCount = 1, truncated = false): DevelopmentInfo => ({
     status: 'available',
+    source: 'teamwork_graph',
     pullRequestsByIssueId,
     checkedIssueCount,
     truncated,
@@ -271,5 +272,39 @@ describe('risk engine: unmerged pull requests (Teamwork Graph)', () => {
     const truncated = analyzeRelease(snapshot([done({ id: '1', key: 'RG-1' })], false, dev({ '1': [pr({ status: 'MERGED' })] }, 100, true)), NOW);
     expect(truncated.development.detail).toContain('first 100');
     expect(truncated.checks.find((c) => c.category === 'unmerged_pull_request')?.detail).toContain('Only some Done issues');
+  });
+
+  describe('Jira development information fallback', () => {
+    const jiraDev = (ids: string[], checkedIssueCount = 2, truncated = false): DevelopmentInfo => ({
+      status: 'available',
+      source: 'jira_development',
+      issueIdsWithOpenPullRequests: ids,
+      checkedIssueCount,
+      truncated,
+      teamworkGraphReason: 'Teamwork Graph returned an error for this query.',
+    });
+
+    it('flags Done issues Jira reports as having an open pull request, saying where it came from', () => {
+      const issues = [done({ id: '6', key: 'RD-6' }), done({ id: '7', key: 'RD-7' })];
+      const result = analyzeRelease(snapshot(issues, false, jiraDev(['6'])), NOW);
+
+      expect(result.findings.map((f) => f.id)).toEqual(['unmerged_pull_request:RD-6']);
+      expect(result.riskScore).toBe(RISK_RULES.unmerged_pull_request.points);
+      expect(result.findings[0]?.description).toContain("Jira's development information shows an open pull request");
+      expect(result.findings[0]?.relatedEvidence).toEqual([]);
+      expect(result.development).toMatchObject({ status: 'available', source: 'jira_development', checkedIssues: 2, linkedPullRequests: 1 });
+      expect(result.development.detail).toBe(
+        'Teamwork Graph was unavailable (Teamwork Graph returned an error for this query), so Jira development information was used instead. Checked 2 Done issues: 1 has an open pull request.'
+      );
+      expect(result.checks.find((c) => c.category === 'unmerged_pull_request')).toMatchObject({
+        status: 'evaluated',
+        detail: expect.stringContaining('from Jira development information'),
+      });
+    });
+
+    it('ignores ids that are not Done issues in the release', () => {
+      const result = analyzeRelease(snapshot([releaseIssue({ id: '6', key: 'RD-6' })], false, jiraDev(['6', '999'])), NOW);
+      expect(result.findings).toEqual([]);
+    });
   });
 });
