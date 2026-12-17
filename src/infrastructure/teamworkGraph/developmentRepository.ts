@@ -241,9 +241,9 @@ function safeHttpsUrl(value: string | null | undefined): string | null {
 }
 
 export const PULL_REQUEST_ACCESS_REASON =
-  'Pull requests are linked to some Done issues, but ReleaseGuard is not allowed to read them. ' +
-  'In Atlassian Administration, open Connected apps → ReleaseGuard AI → Permissions and make sure ' +
-  'pull request access (read:graph:pull-request:external) is turned on.';
+  'Teamwork Graph found pull requests linked to some Done issues but did not return their details. ' +
+  'This can happen when pull request access (read:graph:pull-request:external) is restricted under ' +
+  'Atlassian Administration → Connected apps → ReleaseGuard AI → Permissions, or because of a Teamwork Graph issue.';
 
 const graphQlErrorSchema = z.object({
   message: z.string().optional(),
