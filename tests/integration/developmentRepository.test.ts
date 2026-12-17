@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_DEVELOPMENT_ISSUES } from '../../src/domain/riskRules';
 import { getCloudIdFromContext } from '../../src/resolvers/context';
 import {
+  PULL_REQUEST_ACCESS_REASON,
   TeamworkGraphDevelopmentRepository,
   type GraphResponse,
   type TeamworkGraphRequestFn,
@@ -147,6 +148,21 @@ describe('TeamworkGraphDevelopmentRepository', () => {
     it('GraphQL errors, even alongside partial data', async () => {
       const { repo } = graph(() => json({ data: { i0: { edges: [] } }, errors: [{ message: 'Field not found' }] }));
       expect(await repo.getLinkedPullRequests(issues(1))).toMatchObject({ status: 'unavailable', reason: expect.stringContaining('returned an error') });
+    });
+
+    it('a linked pull request that this app may not read (null node) explains the admin setting', async () => {
+      const { repo } = graph(() =>
+        json({
+          data: null,
+          errors: [
+            {
+              message: "The field at path '/i0/edges[0]/node' was declared as a non null type, but the code involved in retrieving data has wrongly returned a null value.",
+              extensions: { classification: 'NullValueInNonNullableField' },
+            },
+          ],
+        })
+      );
+      expect(await repo.getLinkedPullRequests(issues(1))).toEqual({ status: 'unavailable', reason: PULL_REQUEST_ACCESS_REASON });
     });
 
     it('an unexpected response shape', async () => {

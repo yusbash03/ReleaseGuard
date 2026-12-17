@@ -145,7 +145,13 @@ export class TeamworkGraphDevelopmentRepository implements DevelopmentRepository
     // Any GraphQL error makes the batch unreliable, so the check is not
     // evaluated rather than reporting a partial (possibly misleading) result.
     if (parsed.errors && parsed.errors.length > 0) {
-      logger.warn('teamwork_graph.graphql_errors', { count: parsed.errors.length });
+      logger.warn('teamwork_graph.graphql_errors', { count: parsed.errors.length, ...describeGraphQlError(parsed.errors[0]) });
+      // The link exists but the pull request object came back null: Teamwork
+      // Graph can see the relationship but this app may not read pull
+      // requests (scope switched off by an admin, or not yet in effect).
+      if (parsed.errors.every(isBlockedNodeError)) {
+        return { status: 'unavailable', reason: PULL_REQUEST_ACCESS_REASON };
+      }
       return { status: 'unavailable', reason: 'Teamwork Graph returned an error for this query.' };
     }
 
@@ -186,6 +192,54 @@ function safeHttpsUrl(value: string | null | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+export const PULL_REQUEST_ACCESS_REASON =
+  'Pull requests are linked to some Done issues, but ReleaseGuard is not allowed to read them. ' +
+  'In Atlassian Administration, open Connected apps → ReleaseGuard AI → Permissions and make sure ' +
+  'pull request access (read:graph:pull-request:external) is turned on.';
+
+/** A linked object that Teamwork Graph returned as null, i.e. could not be read by this app. */
+function isBlockedNodeError(error: unknown): boolean {
+  const parsed = z
+    .object({ message: z.string().optional(), extensions: z.object({ classification: z.string().optional() }).optional() })
+    .safeParse(error);
+  return (
+    parsed.success &&
+    parsed.data.extensions?.classification === 'NullValueInNonNullableField' &&
+    /\/edges\[\d+\]\/node/.test(parsed.data.message ?? '')
+  );
+}
+
+/**
+ * Diagnostic summary of a GraphQL error for the logs: the platform's error
+ * classification and a truncated message. These come from the Teamwork Graph
+ * gateway (e.g. "Field not found", "Missing scope"), not from Jira content.
+ */
+function describeGraphQlError(error: unknown): Record<string, string | number> {
+  const parsed = z
+    .object({
+      message: z.string().optional(),
+      extensions: z
+        .object({
+          classification: z.string().optional(),
+          errorType: z.string().optional(),
+          statusCode: z.number().optional(),
+        })
+        .partial()
+        .optional(),
+    })
+    .safeParse(error);
+  if (!parsed.success) {
+    return {};
+  }
+  const { message, extensions } = parsed.data;
+  const details: Record<string, string | number> = {};
+  if (message) details.message = message.slice(0, 300);
+  if (extensions?.classification) details.classification = extensions.classification;
+  if (extensions?.errorType) details.errorType = extensions.errorType;
+  if (extensions?.statusCode !== undefined) details.statusCode = extensions.statusCode;
+  return details;
 }
 
 function describeHttpError(status: number): string {
