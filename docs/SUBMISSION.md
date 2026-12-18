@@ -2,7 +2,18 @@
 
 **Know before you release.** ReleaseGuard AI is a Forge app for Jira that tells a release manager whether a release is ready to ship, why, and what to fix first. Every point of its risk score comes from a published rule, and every finding links to the Jira record behind it.
 
-> Placeholders to complete before submitting: `<INSTALL_LINK>`, `<VIDEO_URL>`. Check the official Codegeist rules for any required fields not covered here.
+> **Deadline: Tuesday 22 December 2026, 12:00 pm Pacific Time.** Placeholders to fill in before submitting: `<INSTALL_LINK>`, `<VIDEO_URL>`.
+
+### Submission checklist (from the official rules)
+
+- [ ] Category selected: **Apps for Software Teams**
+- [ ] Bonus prizes selected, each with its write-up below (Best Agents, Best app with Atlassian MCP, Best apps with Teamwork Graph integration)
+- [ ] Installation link (production environment, sharing enabled): `<INSTALL_LINK>`
+- [ ] Demo video **under 5 minutes**, **public on YouTube**, no third-party trademarks or copyrighted music: `<VIDEO_URL>`
+- [ ] Text description (this document) and an explanation of the technology requirement
+- [ ] Judge setup and testing instructions, covering every configuration step and integration (below)
+- [x] All materials in English
+- [x] New Forge app built during the submission period, with a Forge manifest and Forge modules
 
 ## Inspiration
 
@@ -21,6 +32,34 @@ Open a Jira project, select **ReleaseGuard AI**, choose a release and click **An
 - **Rovo agent.** *ReleaseGuard AI* answers "Is our next release ready to ship?" in Rovo Chat using the same engine. It is read-only.
 - **MCP tools.** The same two read-only actions are exposed through `rovo:mcp` for Rovo Studio agents and MCP clients.
 
+
+## How it meets the technology requirement
+
+ReleaseGuard AI is built entirely on **Atlassian Forge** (no external backend; eligible for Runs on Atlassian). It integrates with several Atlassian products and platform capabilities:
+
+| Requirement | How ReleaseGuard meets it |
+|---|---|
+| Forge app | `manifest.yml` with `jira:projectPage` (Custom UI), Forge functions and resolvers, `rovo:agent`, two `action` modules, `rovo:mcp`, Forge Key-Value Storage |
+| **Jira** | Reads projects, versions, issues, priorities, due dates, issue links and development information through the Jira REST API v3 with `asUser()`. Writes comments, remediation issues and issue links only after explicit user confirmation. |
+| **Rovo** | `rovo:agent` "ReleaseGuard AI" with two reusable `action` modules; opened from the page with the Forge bridge `rovo.open` |
+| **Atlassian MCP** | `rovo:mcp` exposes the same actions as MCP tools for Rovo Studio agents and third-party MCP clients, with an open-source skill file ([skills/releaseguard/SKILL.md](../skills/releaseguard/SKILL.md)) |
+| **Teamwork Graph** | Consumes the Teamwork Graph API (curated `jiraWorkItemLinkedExternalPullRequests` query, `read:graph:issue:jira`, `read:graph:pull-request:external`) to find pull requests linked to Done issues |
+
+## Category and bonus prizes
+
+**Category: Apps for Software Teams.** ReleaseGuard gives development teams the context to ship with confidence: issue triage that understands what blocks a release, and deployment awareness from the code side ("Done" issues whose pull requests are not merged).
+
+### Bonus: Best Agents (Rovo)
+
+The **ReleaseGuard AI** `rovo:agent` answers release-readiness questions ("Is v1.0 in RD ready to ship?") by calling two reusable, read-only `action` modules, *List releases* and *Get release risk*, which run the same deterministic engine as the app page. The agent therefore never invents a score: it explains the evidence returned by the action (score, classification, top findings with links and owners, blocking chain, checks not evaluated). Inputs extracted by the LLM are validated and never used for authorization; every Jira call runs as the chatting user. A button on the ReleaseGuard page opens Rovo Chat on this agent with the question already filled in. Verified on a live site: the agent's answer matched the app (90/100, Critical, Not ready), and the logs show the action call.
+
+### Bonus: Best app with Atlassian MCP
+
+The `rovo:mcp` module exposes the same two actions as MCP tools, so a team's own agents in Rovo Studio, or third-party MCP clients connected to `https://mcp.atlassian.com/forge/<app id>`, can ask ReleaseGuard whether a release is ready. We also publish an open-source skill file, [skills/releaseguard/SKILL.md](../skills/releaseguard/SKILL.md), that teaches any agent how to call the tools and read the results: lead with the score, cite evidence links, and report unevaluated checks as "not evaluated", never as passed. `app.rovo` discovery metadata (tag `rguard`) is set so agents can find the tools.
+
+### Bonus: Best apps with Teamwork Graph integration
+
+ReleaseGuard consumes the Teamwork Graph API to connect Jira work with code. For every Done issue in a release it queries the curated `jiraWorkItemLinkedExternalPullRequests` field (batched with GraphQL aliases, `asUser()`, zod-validated). A Done issue whose linked pull request is still open or a draft becomes a high-severity finding: Jira says the work is finished, but the code has not been merged. On our test site, Teamwork Graph (Preview) found the issue → pull request relationship but returned the pull request node as null (`NullValueInNonNullableField`). ReleaseGuard reports that clearly and falls back to Jira's development information (JQL `development[pullrequests].open > 0`), so the check still works. It also re-checks an empty Teamwork Graph answer, because restricted access returns empty results rather than an error.
 ## How we built it
 
 - **Forge Custom UI** (`jira:projectPage`, React + TypeScript) with a TypeScript backend. There is no external backend, so it is eligible for *Runs on Atlassian*.
@@ -58,25 +97,57 @@ Treat optional data sources as optional: degrade to "not evaluated" with a reaso
 
 Atlassian Forge · Custom UI · Rovo agent (`rovo:agent`, `action`) · `rovo:mcp` · Atlassian Teamwork Graph · Jira Cloud REST API v3 · Forge Key-Value Storage · TypeScript · React · zod · Vitest
 
-## Try it
+## Installation and testing instructions for judges
 
-- **Install:** `<INSTALL_LINK>` (Jira Cloud). The app requests `read:jira-work`, `write:jira-work` (only for confirmed remediation actions), `storage:app` and two read-only Teamwork Graph scopes.
-- **Source:** https://github.com/yusbash03/ReleaseGuard
-- **Demo video:** `<VIDEO_URL>`
+**Install:** `<INSTALL_LINK>`. **Source:** https://github.com/yusbash03/ReleaseGuard
 
-### Demo data (optional)
+### 1. Requirements
 
-`scripts/seed-demo-data.mjs` creates release **v1.0** with six fictional issues in a project you choose. Expected result: **75 / Critical / Not ready**. Our demo site also has a GitHub repository (`yusbash03/releaseguard-demo`) with an open pull request linked to the Done issue RD-6, which raises the score to **90**. See [setup.md](setup.md).
+- A Jira Cloud site where you are a **site admin**. Installing an app with Teamwork Graph scopes needs an **organization admin**; on a free developer site you are both.
+- **Rovo enabled** on the site (needed only for the Rovo agent and MCP tests).
+- ReleaseGuard requests these scopes: `read:jira-work`, `write:jira-work` (only for user-confirmed remediation actions), `storage:app`, `read:graph:issue:jira`, `read:graph:pull-request:external`.
 
-### What to try (about 3 minutes)
+### 2. Install
 
-1. Open the project → **ReleaseGuard AI** → choose **v1.0** → **Analyze release**: 90 / Critical / Not ready.
-2. **Risk analysis:** five findings, each with points and evidence links. The *Not evaluated* section lists the checks that were not run.
-3. **Dependencies:** the RD-5 → RD-4 blocking chain.
-4. On the RD-2 finding, click **Comment on RD-2**, review the exact preview and confirm. Then check RD-2 in Jira and the **Activity** tab. (RD-1 already shows ✓ Commented, and the duplicate protection stops a second comment.)
-5. **Rovo:** click **Ask ReleaseGuard AI in Rovo** on the page. Rovo Chat opens on the ReleaseGuard AI agent, asking about the selected release.
+Open the installation link, choose your site and **Jira**, and approve the scopes.
 
-## Demo video script (about 3 minutes)
+### 3. Create test data (about 5 minutes)
+
+ReleaseGuard analyses a **release** (Jira version) and the issues whose **Fix version** is that release.
+
+**Option A, script (recommended):** in Jira, create a software project (for example "ReleaseGuard Demo"). Then, with Node.js 22+:
+
+```bash
+git clone https://github.com/yusbash03/ReleaseGuard.git && cd ReleaseGuard
+mkdir -p ~/.config/releaseguard
+printf 'JIRA_EMAIL=you@example.com\nJIRA_API_TOKEN=<token from https://id.atlassian.com/manage-profile/security/api-tokens>\n' > ~/.config/releaseguard/jira-demo.env
+chmod 600 ~/.config/releaseguard/jira-demo.env
+node scripts/seed-demo-data.mjs --site <your-site>.atlassian.net --project "ReleaseGuard Demo"
+```
+
+This creates release **v1.0** (due in 6 days) and six clearly fictional issues: a Highest-priority issue, an unassigned High-priority issue, an overdue issue, a blocked issue and its blocker, and a Done issue. Dates are relative to today. The script prints the expected result: **75 / Critical / Not ready**.
+
+**Option B, manual:** create a version and add issues to it (Fix version) that include: one unresolved **Highest** priority issue, one unresolved **High** priority issue, one unresolved issue with a **due date in the past**, and two issues where one **is blocked by** the other (Jira "Blocks" link).
+
+### 4. Optional: pull request check (GitHub)
+
+1. In Jira: **Apps → Explore more apps → GitHub for Atlassian → Get app**, connect a GitHub account and give it access to a repository.
+2. Open a pull request whose title and branch contain the key of a **Done** issue in the release (for example `RD-6: Migrate order history database`) and leave it **open**.
+3. Once the pull request shows in that issue's Development panel, re-analyze. The Done issue gets the finding "…is Done but has an unmerged pull request" (+15 points; 75 → 90 with the seeded data).
+
+### 5. What to test
+
+1. Open the project → **ReleaseGuard AI** tab → choose the release → **Analyze release**: score, classification and readiness.
+2. **Risk analysis:** each finding with its points, owner, recommendation and evidence links. The **Not evaluated** section lists checks that were not run (approvals, requirements, documentation).
+3. **Dependencies:** the blocked issue and the longest blocking chain.
+4. **Recommendations / findings:** click **Comment on <issue>** or **Create remediation issue**, review the exact preview and **confirm**. Check the change in Jira and in the **Activity** tab. Clicking the same action again is refused (duplicate protection). After a remediation issue is created, re-analyze: it is listed as "remediation in progress", not scored again.
+5. **Rovo:** click **Ask ReleaseGuard AI in Rovo**. Rovo Chat opens on the ReleaseGuard AI agent with "Is release v1.0 in project <KEY> ready to ship?". The answer matches the page.
+6. **MCP (optional):** enable the tools in Atlassian Administration → Apps → Sites → your site → Connected apps → ReleaseGuard AI → Tools. Then add them to a Rovo Studio agent, or connect an MCP client to `https://mcp.atlassian.com/forge/b71d77a3-e0df-45ac-864b-db8780664d40` and use [skills/releaseguard/SKILL.md](../skills/releaseguard/SKILL.md).
+
+## Demo video script (about 3 minutes; must stay under 5 minutes)
+
+Upload it to **YouTube as Public**. Show only the Jira and ReleaseGuard screens (Atlassian is the sponsor), use no copyrighted music, and keep the GitHub page brief or leave it out.
+
 
 | Time | Show | Say |
 |---|---|---|

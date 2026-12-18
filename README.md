@@ -35,3 +35,4 @@ Full instructions: [docs/setup.md](docs/setup.md).
 - [Marketplace readiness](docs/marketplace-readiness.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 - [Codegeist submission](docs/SUBMISSION.md)
+- [Agent skill for the MCP tools](skills/releaseguard/SKILL.md)

@@ -77,5 +77,5 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 
 1. Generate the installation link: developer console → ReleaseGuard AI → Distribution → enable sharing (production environment), then put it in `docs/SUBMISSION.md`.
 2. Record the demo video and take screenshots (script in `docs/SUBMISSION.md`).
-3. Check the official Codegeist rules against `docs/SUBMISSION.md` (Devpost blocks automated access).
+3. Submit on Devpost before **22 Dec 2026, 12:00 pm PT**: category Apps for Software Teams; bonus prizes Best Agents, Best app with Atlassian MCP, Best Teamwork Graph integration (write-ups in `docs/SUBMISSION.md`, aligned with the official rules).
 4. Optional: Confluence integration (phase 4); report the Teamwork Graph null-node issue to Atlassian; test MCP from Rovo Studio.
