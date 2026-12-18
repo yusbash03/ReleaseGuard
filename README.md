@@ -34,3 +34,4 @@ Full instructions: [docs/setup.md](docs/setup.md).
 - [Testing](docs/testing.md)
 - [Marketplace readiness](docs/marketplace-readiness.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [Codegeist submission](docs/SUBMISSION.md)

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-17 (phase 7: pull request check verified via Jira fallback; Teamwork Graph blocked by a platform issue; MCP deployed, untested).
+Last updated: 2026-12-18 (phase 8 in progress: final checks clean, submission draft written; agent verification, production install link and video remaining).
 
 Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · 🔶 partial · ⬜ not started
 
@@ -15,7 +15,7 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 | 5. Recommendations and actions | ✅ | Two user-confirmed actions (add comment, create linked remediation issue) with permission checks, server-side finding re-check, duplicate prevention, read-back verification and action history. **Verified on the dev site** (RD v1.0: comment on RD-1, remediation issue RD-7 created and linked; both logged as succeeded). Bug found in that test and fixed: the remediation issue inherited the project's default priority (Critical) and was scored as a new risk (75 → 100). Issues labelled `releaseguard` are now listed as remediation in progress and not scored (rules `rules-2026.12.2`). 82 automated tests. Other actions from the prompt (assign issue, update field) not implemented. |
 | 6. Rovo agent | 🟡 | `rovo:agent` "ReleaseGuard AI" with two read-only GET actions: list releases, and get release risk (same deterministic engine; next unreleased release by default; top 10 findings with absolute issue links; not-evaluated checks; blocking chain; remediation in progress). Manifest checked against the Forge CLI 14.2.0 schema and current docs; `forge lint` clean; deployed to development (4.2.0). 101 automated tests. **Not yet verified in Rovo Chat** on the dev site (requires Rovo to be activated there). |
 | 7. MCP and Teamwork Graph | 🟡 | **MCP:** `rovo:mcp` exposing the two read-only agent actions as tools, plus `app.rovo` metadata; deployed, not yet tested from Rovo Studio or an MCP client. **Teamwork Graph:** "Done issue with unmerged pull request" check via the curated `jiraWorkItemLinkedExternalPullRequests` query. On the dev site the query is authorised and finds the RD-6 pull request link, but Teamwork Graph returns the pull request itself as null (`NullValueInNonNullableField`), even with both scopes on and a public repo; likely a Preview platform issue. **Fallback:** Jira development information (JQL `development[pullrequests].open > 0`, `read:jira-work`), verified end to end on the dev site: RD v1.0 went from 75 to 90 with the RD-6 finding. 141 automated tests. |
-| 8. Final QA and submission | ⬜ | |
+| 8. Final QA and submission | 🔶 | Final checks on 2026-12-18: 141 tests, typecheck, ESLint, frontend build and `forge lint` all clean; `npm audit --omit=dev` finds 0 vulnerabilities; pre-release readiness review done and its warnings fixed; version 1.0.0; app and agent icon. Submission write-up and demo script in `docs/SUBMISSION.md`. **Remaining:** Rovo agent verification in Rovo Chat, production deploy and installation link, demo video, screenshots, checking the Codegeist rules. |
 
 ## Features
 
@@ -75,7 +75,8 @@ Legend: ✅ done and verified · 🟡 done, awaiting verification in Jira · �
 
 ## Remaining submission blockers
 
-1. Verify the Rovo agent in Rovo Chat on the dev site (Rovo must be activated on the site).
-2. Confluence integration (phase 4).
-3. Report the Teamwork Graph null-node issue to Atlassian; test MCP from Rovo Studio.
-4. Codegeist submission materials (video, description, screenshots).
+1. Verify the Rovo agent in Rovo Chat with **ReleaseGuard AI** selected (no agent action calls in the logs so far).
+2. Production deploy and a distribution (installation) link for judges. Needs the user's approval.
+3. Record the demo video and take screenshots (script in `docs/SUBMISSION.md`).
+4. Check the official Codegeist rules against `docs/SUBMISSION.md` (Devpost blocks automated access).
+5. Optional: Confluence integration (phase 4); report the Teamwork Graph null-node issue to Atlassian; test MCP from Rovo Studio.
