@@ -1,4 +1,4 @@
-import { invoke, router, view } from '@forge/bridge';
+import { invoke, router, rovo, view } from '@forge/bridge';
 import type {
   ActionAvailability,
   ActionExecution,
@@ -82,4 +82,25 @@ export async function openInProduct(path: string): Promise<void> {
     throw new Error('Only https links can be opened.');
   }
   await router.open(url.toString());
+}
+
+// ---------------------------------------------------------------------------
+// Rovo: open Rovo Chat with ReleaseGuard's own agent (Forge bridge rovo API).
+// The key and name must match the `rovo:agent` module in manifest.yml.
+// ---------------------------------------------------------------------------
+
+const ROVO_AGENT = { type: 'forge', agentKey: 'releaseguard-agent', agentName: 'ReleaseGuard AI' } as const;
+
+/** True when Rovo is enabled on this site; false if it is off or cannot be checked. */
+export async function isRovoEnabled(): Promise<boolean> {
+  try {
+    return await rovo.isEnabled();
+  } catch {
+    return false;
+  }
+}
+
+/** Opens Rovo Chat on the ReleaseGuard AI agent, pre-filled with a question about the release. */
+export function askReleaseGuardAgent(projectKey: string, releaseName: string): Promise<void> {
+  return rovo.open({ ...ROVO_AGENT, prompt: `Is release ${releaseName} in project ${projectKey} ready to ship?` });
 }

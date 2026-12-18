@@ -74,7 +74,7 @@ Atlassian Forge · Custom UI · Rovo agent (`rovo:agent`, `action`) · `rovo:mcp
 2. **Risk analysis:** five findings, each with points and evidence links. The *Not evaluated* section lists the checks that were not run.
 3. **Dependencies:** the RD-5 → RD-4 blocking chain.
 4. On the RD-2 finding, click **Comment on RD-2**, review the exact preview and confirm. Then check RD-2 in Jira and the **Activity** tab. (RD-1 already shows ✓ Commented, and the duplicate protection stops a second comment.)
-5. **Rovo:** Ask Rovo → choose the **ReleaseGuard AI** agent → *"Is release v1.0 in project RD ready to ship?"*
+5. **Rovo:** click **Ask ReleaseGuard AI in Rovo** on the page. Rovo Chat opens on the ReleaseGuard AI agent, asking about the selected release.
 
 ## Demo video script (about 3 minutes)
 

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmptyState, ErrorBanner, Lozenge, Spinner } from './components/common';
 import { ConfirmActionDialog } from './components/ConfirmActionDialog';
 import { ActionsContext, useActions } from './hooks/useActions';
 import { useReleaseGuard } from './hooks/useReleaseGuard';
+import { askReleaseGuardAgent, isRovoEnabled } from './services/api';
 import { ActivityPage } from './pages/ActivityPage';
 import { AnalysisGate } from './pages/AnalysisGate';
 import { DependenciesPage } from './pages/DependenciesPage';
@@ -31,6 +32,15 @@ type TabId = (typeof TABS)[number]['id'];
 /** ReleaseGuard AI project page. Layout and navigation only; state lives in useReleaseGuard. */
 function App(): JSX.Element {
   const rg = useReleaseGuard();
+  // Show "Ask ReleaseGuard AI in Rovo" only on sites where Rovo is enabled.
+  const [rovoEnabled, setRovoEnabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    isRovoEnabled().then((enabled) => active && setRovoEnabled(enabled));
+    return () => {
+      active = false;
+    };
+  }, []);
   const actions = useActions(rg.selectedRelease?.id ?? null);
   const [tab, setTab] = useState<TabId>('overview');
 
@@ -111,6 +121,20 @@ function App(): JSX.Element {
         <button type="button" className="rg-button rg-button--primary" onClick={rg.analyze} disabled={analyzing || !rg.selectedRelease}>
           {analyzing ? 'Analysing…' : analysis.status === 'success' ? 'Re-analyze release' : 'Analyze release'}
         </button>
+        {rovoEnabled && rg.selectedRelease && rg.project.status === 'success' && (
+          <button
+            type="button"
+            className="rg-button"
+            onClick={() => {
+              const release = rg.selectedRelease;
+              if (release && rg.project.status === 'success') {
+                askReleaseGuardAgent(rg.project.data.key, release.name).catch((error) => console.error('Could not open Rovo', error));
+              }
+            }}
+          >
+            Ask ReleaseGuard AI in Rovo
+          </button>
+        )}
         {analysis.status === 'success' && (
           <Lozenge appearance={classificationAppearance[analysis.data.riskClassification]}>
             {analysis.data.riskScore} · {classificationLabel[analysis.data.riskClassification]}

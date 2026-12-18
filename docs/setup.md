@@ -50,9 +50,8 @@ The project needs at least one version, with issues whose **Fix version** is set
 
 Requires Rovo to be activated on the site (Atlassian Administration). After deploy and install:
 
-1. In Jira, open **Rovo** (Ask Rovo / Chat in the top bar).
-2. Open the agent selector and choose **ReleaseGuard AI**.
-3. Ask, for example, "Is release v1.0 in project RD ready to ship?"
+- **Quickest:** on the ReleaseGuard page, choose a release and click **Ask ReleaseGuard AI in Rovo**. Rovo Chat opens on the ReleaseGuard AI agent with the question filled in (Forge bridge `rovo.open`). The button only appears when Rovo is enabled on the site.
+- **Or:** open **Ask Rovo** in the top bar, click the agent name at the top of the chat panel ("Rovo ⌄"), choose **ReleaseGuard AI**, and ask, for example, "Is release v1.0 in project RD ready to ship?"
 
 The agent is read-only. It answers from the same analysis as the project page, but chat analyses are not saved to history.
 
