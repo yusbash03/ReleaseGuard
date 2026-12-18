@@ -100,5 +100,5 @@ See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
   - history
   - the unmerged pull request check, via the Jira fallback
 - Teamwork Graph: integrated and authorised, but it returns pull request nodes as null on our site, so the Jira fallback is used.
-- Rovo agent and MCP tools: deployed; agent verification in Rovo Chat pending.
+- Rovo agent: verified in Rovo Chat (its answer matched the engine: 90, Critical, Not ready). MCP tools: deployed, not yet tested from an MCP client.
 - Confluence integration: not implemented.
