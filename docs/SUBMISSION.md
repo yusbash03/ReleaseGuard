@@ -2,13 +2,13 @@
 
 **Know before you release.** ReleaseGuard AI is a Forge app for Jira that tells a release manager whether a release is ready to ship, why, and what to fix first. Every point of its risk score comes from a published rule, and every finding links to the Jira record behind it.
 
-> **Deadline: Tuesday 22 December 2026, 12:00 pm Pacific Time.** Placeholders to fill in before submitting: `<INSTALL_LINK>`, `<VIDEO_URL>`.
+> **Deadline: Tuesday 22 December 2026, 12:00 pm Pacific Time.** Placeholder to fill in before submitting: `<VIDEO_URL>`.
 
 ### Submission checklist (from the official rules)
 
 - [ ] Category selected: **Apps for Software Teams**
 - [ ] Bonus prizes selected, each with its write-up below (Best Agents, Best app with Atlassian MCP, Best apps with Teamwork Graph integration)
-- [ ] Installation link (production environment, sharing enabled): `<INSTALL_LINK>`
+- [x] Installation link (production environment, sharing enabled, Jira): [installation link](https://developer.atlassian.com/console/install/b71d77a3-e0df-45ac-864b-db8780664d40?signature=AYABePNPYAg9REJ7ZWJEK3asjUcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBu1XMj9zFmNsGbmWfRZ1p6gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDOfJcZi%2Bz2e6%2BHMNagIBEIA7VagZHtr6shSoe7BdRiBj3k89%2B3G0SbvOhUOBKBAoL7WBA4jhpPXNaVVXWcbeaPdBnrgfJ1NCWZEHMK8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGMipoGQy4Yj9eUmhBou8%2FyAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMW3nCaRiB602lB%2FXtAgEQgDujvJIg%2Bs%2FcGzpPM3yBfIgSQ9VV8axJo9bljEMNP2k01AVsdwvs6wzSD%2BqEp6SKWQ8D5%2FEMngAvuxFFWAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAaoDYjUUApsc2GHuoKnmMdIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxoGyj2k3h49UTnOJ4CARCAO0gnd7eZ6xQBdtOg6nujJnqfRPRYTdnB12hScwySJiM%2BPnDxLRqC3kp6vgHLvakwIZ9TfmlnD0CeDOGOAgAAAAAMAAAQAAAAAAAAAAAAAAAAAI%2FY0aeBAaqHytpPxLB5KaD%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKi%2FzaoF8sktlxmtOY%2B03IZih5IyMW2ZAWtzv7jGcX4UKeobpbgusyfTGssOq0Gmx8ffkpWL8QN4OiDtlKhOkQUwvQ%3D&product=jira)
 - [ ] Demo video **under 5 minutes**, **public on YouTube**, no third-party trademarks or copyrighted music: `<VIDEO_URL>`
 - [ ] Text description (this document) and an explanation of the technology requirement
 - [ ] Judge setup and testing instructions, covering every configuration step and integration (below)
@@ -99,7 +99,7 @@ Atlassian Forge · Custom UI · Rovo agent (`rovo:agent`, `action`) · `rovo:mcp
 
 ## Installation and testing instructions for judges
 
-**Install:** `<INSTALL_LINK>`. **Source:** https://github.com/yusbash03/ReleaseGuard
+**Install:** [installation link](https://developer.atlassian.com/console/install/b71d77a3-e0df-45ac-864b-db8780664d40?signature=AYABePNPYAg9REJ7ZWJEK3asjUcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBu1XMj9zFmNsGbmWfRZ1p6gAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDOfJcZi%2Bz2e6%2BHMNagIBEIA7VagZHtr6shSoe7BdRiBj3k89%2B3G0SbvOhUOBKBAoL7WBA4jhpPXNaVVXWcbeaPdBnrgfJ1NCWZEHMK8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGMipoGQy4Yj9eUmhBou8%2FyAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMW3nCaRiB602lB%2FXtAgEQgDujvJIg%2Bs%2FcGzpPM3yBfIgSQ9VV8axJo9bljEMNP2k01AVsdwvs6wzSD%2BqEp6SKWQ8D5%2FEMngAvuxFFWAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAaoDYjUUApsc2GHuoKnmMdIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxoGyj2k3h49UTnOJ4CARCAO0gnd7eZ6xQBdtOg6nujJnqfRPRYTdnB12hScwySJiM%2BPnDxLRqC3kp6vgHLvakwIZ9TfmlnD0CeDOGOAgAAAAAMAAAQAAAAAAAAAAAAAAAAAI%2FY0aeBAaqHytpPxLB5KaD%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKi%2FzaoF8sktlxmtOY%2B03IZih5IyMW2ZAWtzv7jGcX4UKeobpbgusyfTGssOq0Gmx8ffkpWL8QN4OiDtlKhOkQUwvQ%3D&product=jira). **Source:** https://github.com/yusbash03/ReleaseGuard
 
 ### 1. Requirements
 
